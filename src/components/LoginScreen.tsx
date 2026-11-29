@@ -4,120 +4,45 @@ import React, { useState } from 'react';
 import {
   AlertCircle,
   CalendarCheck2,
-  CheckCircle2,
   Clock3,
   Loader2,
-  Lock,
-  Mail,
+  LogIn,
   ShieldCheck,
   Stethoscope,
-  User as UserIcon,
 } from 'lucide-react';
-import { getSupabaseClient, isSupabaseConfigured } from '@/lib/supabaseClient';
+import { signInWithPopup } from 'firebase/auth';
+import { auth, googleProvider } from '@/lib/firebase';
 
-type AuthMode = 'login' | 'signup';
-
-function translateAuthError(message: string): string {
+function translateFirebaseAuthError(error: unknown): string {
+  const message = error instanceof Error ? error.message : String(error);
   const lower = message.toLowerCase();
-  if (lower.includes('invalid login credentials')) {
-    return 'E-mail ou senha incorretos.';
+
+  if (lower.includes('popup-closed-by-user')) {
+    return 'A janela de login foi fechada antes da conclusão. Tente novamente.';
   }
-  if (lower.includes('email not confirmed')) {
-    return 'Confirme seu e-mail antes de acessar o painel (verifique sua caixa de entrada).';
+  if (lower.includes('popup-blocked')) {
+    return 'O navegador bloqueou o pop-up de autenticação. Permita pop-ups para entrar.';
   }
-  if (lower.includes('user already registered')) {
-    return 'Este e-mail já está cadastrado. Tente entrar com sua senha.';
+  if (lower.includes('network-request-failed')) {
+    return 'Falha de rede ao conectar com o Firebase Authentication.';
   }
-  if (lower.includes('password should be at least')) {
-    return 'A senha deve conter pelo menos 6 caracteres.';
+  if (lower.includes('unauthorized-domain')) {
+    return 'Domínio não autorizado no Firebase Authentication.';
   }
-  if (lower.includes('unable to validate email address')) {
-    return 'Informe um endereço de e-mail válido.';
-  }
-  return message;
+  return 'Não foi possível concluir o login com o Google. Tente novamente.';
 }
 
 export const LoginScreen: React.FC = () => {
-  const [mode, setMode] = useState<AuthMode>('login');
-  const [fullName, setFullName] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [infoMessage, setInfoMessage] = useState<string | null>(null);
 
-  const supabaseReady = isSupabaseConfigured();
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleGoogleSignIn = async () => {
     setError(null);
-    setInfoMessage(null);
-
-    if (!supabaseReady) {
-      setError(
-        'As variáveis de ambiente NEXT_PUBLIC_SUPABASE_URL e NEXT_PUBLIC_SUPABASE_ANON_KEY ainda não estão configuradas.'
-      );
-      return;
-    }
-
-    const trimmedEmail = email.trim();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
-      setError('Informe um endereço de e-mail válido.');
-      return;
-    }
-
-    if (mode === 'signup' && fullName.trim().length < 2) {
-      setError('Informe seu nome completo (mínimo 2 caracteres).');
-      return;
-    }
-
-    if (!password) {
-      setError('Informe sua senha para continuar.');
-      return;
-    }
-
-    if (mode === 'signup' && password.length < 6) {
-      setError('Crie uma senha com pelo menos 6 caracteres.');
-      return;
-    }
-
     setLoading(true);
     try {
-      const supabase = getSupabaseClient();
-
-      if (mode === 'login') {
-        const { error: signInError } = await supabase.auth.signInWithPassword({
-          email: trimmedEmail,
-          password,
-        });
-        if (signInError) {
-          setError(translateAuthError(signInError.message));
-        }
-      } else {
-        const { data, error: signUpError } = await supabase.auth.signUp({
-          email: trimmedEmail,
-          password,
-          options: {
-            data: {
-              full_name: fullName.trim(),
-              role: 'Gestão Clínica',
-            },
-          },
-        });
-
-        if (signUpError) {
-          setError(translateAuthError(signUpError.message));
-        } else if (!data.session) {
-          setInfoMessage(
-            'Conta criada com sucesso! Verifique sua caixa de entrada para confirmar o e-mail antes de entrar.'
-          );
-          setMode('login');
-        }
-      }
+      await signInWithPopup(auth, googleProvider);
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : 'Erro ao conectar com a autenticação do Supabase.'
-      );
+      setError(translateFirebaseAuthError(err));
     } finally {
       setLoading(false);
     }
@@ -147,8 +72,8 @@ export const LoginScreen: React.FC = () => {
               Painel de Agendamentos Médicos
             </h1>
             <p className="text-sm text-on-primary-container leading-relaxed max-w-md">
-              Organize consultas, confirmações, remarcações e o fluxo do corpo clínico em uma
-              plataforma rápida e responsiva para computador, tablet e celular.
+              Organize consultas, confirmações, atendimentos em andamento e remarcações com
+              sincronização em tempo real no Cloud Firestore.
             </p>
           </div>
 
@@ -160,77 +85,26 @@ export const LoginScreen: React.FC = () => {
             </div>
             <div className="bg-white/10 rounded-xl p-3 flex flex-col gap-1">
               <Clock3 className="w-4 h-4 text-tertiary-fixed" />
-              <span className="text-xs font-semibold text-white">Remarcação Rápida</span>
-              <span className="text-[11px] text-on-primary-container">Controle de status</span>
+              <span className="text-xs font-semibold text-white">Ciclo em Tempo Real</span>
+              <span className="text-[11px] text-on-primary-container">Status ao vivo</span>
             </div>
             <div className="bg-white/10 rounded-xl p-3 flex flex-col gap-1">
               <ShieldCheck className="w-4 h-4 text-tertiary-fixed" />
               <span className="text-xs font-semibold text-white">Acesso Seguro</span>
-              <span className="text-[11px] text-on-primary-container">Autenticação Supabase</span>
+              <span className="text-[11px] text-on-primary-container">Firebase Authentication</span>
             </div>
           </div>
         </div>
 
-        {/* Right Login / Sign-up Form */}
-        <form
-          onSubmit={handleSubmit}
-          noValidate
-          className="lg:col-span-5 p-8 sm:p-10 flex flex-col justify-center gap-4 bg-surface-container-lowest"
-        >
+        {/* Right Firebase Google Auth */}
+        <div className="lg:col-span-5 p-8 sm:p-10 flex flex-col justify-center gap-5 bg-surface-container-lowest">
           <div className="flex flex-col gap-1.5">
-            <h2 className="font-display text-xl font-bold text-on-surface">
-              {mode === 'login' ? 'Entrar no Sistema' : 'Criar Conta Clínica'}
-            </h2>
+            <h2 className="font-display text-xl font-bold text-on-surface">Entrar no Sistema</h2>
             <p className="text-xs text-on-surface-variant leading-relaxed">
-              {mode === 'login'
-                ? 'Informe seu e-mail e senha cadastrados para acessar o painel.'
-                : 'Cadastre um novo usuário para gerenciar consultas médicas.'}
+              Autentique-se com sua conta Google para acessar a agenda clínica e sincronizar as
+              consultas médicas no Cloud Firestore.
             </p>
           </div>
-
-          <div className="inline-flex p-1 bg-surface-container-low rounded-xl self-start">
-            <button
-              type="button"
-              onClick={() => {
-                setMode('login');
-                setError(null);
-                setInfoMessage(null);
-              }}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-                mode === 'login'
-                  ? 'bg-surface-container-lowest text-primary shadow-xs'
-                  : 'text-on-surface-variant hover:text-on-surface'
-              }`}
-            >
-              Entrar
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setMode('signup');
-                setError(null);
-                setInfoMessage(null);
-              }}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-                mode === 'signup'
-                  ? 'bg-surface-container-lowest text-primary shadow-xs'
-                  : 'text-on-surface-variant hover:text-on-surface'
-              }`}
-            >
-              Criar Conta
-            </button>
-          </div>
-
-          {!supabaseReady && (
-            <div className="p-3 rounded-lg bg-surface-container-low border border-outline-variant/40 text-xs text-on-surface-variant flex items-start gap-2">
-              <AlertCircle className="w-4 h-4 text-primary shrink-0 mt-0.5" />
-              <span>
-                Configure <strong>NEXT_PUBLIC_SUPABASE_URL</strong> e{' '}
-                <strong>NEXT_PUBLIC_SUPABASE_ANON_KEY</strong> no ambiente para ativar o login e a
-                persistência no Supabase.
-              </span>
-            </div>
-          )}
 
           {error && (
             <div
@@ -242,89 +116,30 @@ export const LoginScreen: React.FC = () => {
             </div>
           )}
 
-          {infoMessage && (
-            <div
-              role="status"
-              className="p-3 rounded-lg bg-tertiary-fixed/40 text-tertiary text-xs font-medium flex items-start gap-2"
-            >
-              <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
-              <span>{infoMessage}</span>
-            </div>
-          )}
-
-          {mode === 'signup' && (
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="signup-name" className="text-xs font-semibold text-on-surface">
-                Nome completo
-              </label>
-              <div className="relative">
-                <UserIcon className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-outline" />
-                <input
-                  id="signup-name"
-                  type="text"
-                  autoComplete="name"
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  placeholder="Seu nome completo"
-                  className="w-full pl-9 pr-3 py-2.5 bg-surface-container-low rounded-lg text-sm text-on-surface outline-none focus:ring-2 focus:ring-primary-container/30"
-                />
-              </div>
-            </div>
-          )}
-
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="login-email" className="text-xs font-semibold text-on-surface">
-              E-mail profissional
-            </label>
-            <div className="relative">
-              <Mail className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-outline" />
-              <input
-                id="login-email"
-                type="email"
-                autoComplete="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="seu.email@clinica.com.br"
-                className="w-full pl-9 pr-3 py-2.5 bg-surface-container-low rounded-lg text-sm text-on-surface outline-none focus:ring-2 focus:ring-primary-container/30"
-              />
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="login-password" className="text-xs font-semibold text-on-surface">
-              Senha
-            </label>
-            <div className="relative">
-              <Lock className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-outline" />
-              <input
-                id="login-password"
-                type="password"
-                autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Digite sua senha"
-                className="w-full pl-9 pr-3 py-2.5 bg-surface-container-low rounded-lg text-sm text-on-surface outline-none focus:ring-2 focus:ring-primary-container/30"
-              />
-            </div>
+          <div className="p-4 rounded-xl bg-surface-container-low/70 border border-outline-variant/30 flex flex-col gap-2">
+            <span className="text-xs font-semibold text-on-surface">
+              Ambiente Clínico Protegido
+            </span>
+            <p className="text-[11px] text-on-surface-variant leading-relaxed">
+              Cada sessão possui isolamento de dados por usuário autenticado e bloqueio automático
+              de horários duplicados por médico.
+            </p>
           </div>
 
           <button
-            type="submit"
-            disabled={loading || !supabaseReady}
-            className="w-full py-3 rounded-xl bg-primary-container hover:bg-primary disabled:opacity-60 text-on-primary text-sm font-semibold shadow-sm transition-colors cursor-pointer flex items-center justify-center gap-2"
+            type="button"
+            disabled={loading}
+            onClick={handleGoogleSignIn}
+            className="w-full py-3 px-4 rounded-xl bg-primary-container hover:bg-primary disabled:opacity-60 text-on-primary text-sm font-semibold shadow-sm transition-colors cursor-pointer flex items-center justify-center gap-2.5"
           >
-            {loading && <Loader2 className="w-4 h-4 animate-spin" />}
-            <span>
-              {loading
-                ? mode === 'login'
-                  ? 'Autenticando...'
-                  : 'Criando conta...'
-                : mode === 'login'
-                ? 'Entrar no Painel'
-                : 'Cadastrar e Acessar'}
-            </span>
+            {loading ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <LogIn className="w-4 h-4" />
+            )}
+            <span>{loading ? 'Conectando...' : 'Entrar com Google'}</span>
           </button>
-        </form>
+        </div>
       </div>
     </div>
   );

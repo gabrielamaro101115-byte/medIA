@@ -2,6 +2,7 @@
 
 import React from 'react';
 import {
+  CalendarCheck2,
   CalendarDays,
   LayoutGrid,
   LogOut,
@@ -69,11 +70,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             className="flex items-center gap-2.5 text-left cursor-pointer"
           >
             <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-primary to-primary-container flex items-center justify-center shadow-sm shrink-0">
-              <svg className="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <rect x="3" y="4" width="18" height="17" rx="3" stroke="currentColor" strokeWidth="2" />
-                <path d="M8 2v4M16 2v4M3 9h18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-                <path d="M12 12v6M9 15h6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-              </svg>
+              <CalendarCheck2 className="w-5 h-5 text-white" />
             </div>
             <div className="flex flex-col">
               <span className="font-display text-[18px] leading-[22px] font-bold text-primary tracking-tight whitespace-nowrap">

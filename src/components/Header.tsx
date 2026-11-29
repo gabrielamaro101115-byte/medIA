@@ -128,7 +128,7 @@ export const Header: React.FC<HeaderProps> = ({
           >
             <Image
               alt={session.name}
-              src="/images/doctor_carolina_castro_1795916095561.jpg"
+              src={session.photoUrl || '/images/doctor_carolina_castro_1795916095561.jpg'}
               width={32}
               height={32}
               referrerPolicy="no-referrer"

@@ -1,0 +1,203 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net (Default-Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Hardened Global Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidConsultationStatus(status) {
+      return status in ['Agendada', 'Confirmada', 'Em Andamento', 'Concluída', 'Cancelada'];
+    }
+
+    function isValidConsultationType(type) {
+      return type in ['1ª Consulta', 'Retorno', 'Exame ECG', 'Telemedicina', 'Encaixe'];
+    }
+
+    function isValidUnitId(unitId) {
+      return unitId in ['unidade-principal', 'unidade-centro', 'unidade-sul'];
+    }
+
+    // 3. Validation Blueprint (Synchronized with firebase-blueprint.json)
+    function isValidConsultation(data) {
+      return data.keys().hasAll([
+          'userId',
+          'patientName',
+          'phone',
+          'specialty',
+          'doctorName',
+          'date',
+          'time',
+          'status',
+          'type',
+          'insurance',
+          'room',
+          'unitId',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId',
+          'patientName',
+          'phone',
+          'specialty',
+          'doctorName',
+          'date',
+          'time',
+          'status',
+          'type',
+          'insurance',
+          'room',
+          'unitId',
+          'notes',
+          'cancelReason',
+          'startedAt',
+          'completedAt',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && data.patientName is string && data.patientName.size() >= 2 && data.patientName.size() <= 120
+        && data.phone is string && data.phone.size() >= 8 && data.phone.size() <= 32
+        && data.specialty is string && data.specialty.size() >= 2 && data.specialty.size() <= 80
+        && data.doctorName is string && data.doctorName.size() >= 2 && data.doctorName.size() <= 120
+        && data.date is string && data.date.size() == 10 && data.date.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.time is string && data.time.size() == 5 && data.time.matches('^\\d{2}:\\d{2}$')
+        && data.status is string && data.status.size() <= 20 && isValidConsultationStatus(data.status)
+        && data.type is string && data.type.size() <= 30 && isValidConsultationType(data.type)
+        && data.insurance is string && data.insurance.size() >= 1 && data.insurance.size() <= 80
+        && data.room is string && data.room.size() >= 1 && data.room.size() <= 60
+        && data.unitId is string && data.unitId.size() <= 40 && isValidUnitId(data.unitId)
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 500))
+        && (!('cancelReason' in data) || (data.cancelReason is string && data.cancelReason.size() <= 300))
+        && (!('startedAt' in data) || data.startedAt is timestamp)
+        && (!('completedAt' in data) || data.completedAt is timestamp)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isOwner() {
+      return isVerifiedUser() && existing().userId == request.auth.uid;
+    }
+
+    function isNonTerminalStatus(status) {
+      return status in ['Agendada', 'Confirmada', 'Em Andamento'];
+    }
+
+    function isValidTransition(prevStatus, nextStatus) {
+      return (prevStatus == 'Agendada' && nextStatus in ['Agendada', 'Confirmada', 'Em Andamento', 'Cancelada'])
+        || (prevStatus == 'Confirmada' && nextStatus in ['Confirmada', 'Em Andamento', 'Concluída', 'Cancelada'])
+        || (prevStatus == 'Em Andamento' && nextStatus in ['Em Andamento', 'Concluída', 'Cancelada']);
+    }
+
+    // 4. Consultations Collection
+    match /consultations/{consultationId} {
+      allow get: if isValidId(consultationId) && isOwner();
+
+      allow list: if isVerifiedUser() && existing().userId == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(consultationId)
+        && isValidConsultation(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (!('startedAt' in incoming()) || incoming().startedAt == request.time)
+        && (!('completedAt' in incoming()) || incoming().completedAt == request.time)
+        && (incoming().status != 'Cancelada' || ('cancelReason' in incoming() && incoming().cancelReason.size() >= 3));
+
+      allow update: if isVerifiedUser()
+        && isValidId(consultationId)
+        && isValidConsultation(incoming())
+        && existing().userId == request.auth.uid
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isNonTerminalStatus(existing().status)
+        && isValidTransition(existing().status, incoming().status)
+        && (
+          // Action 1: Confirmar consulta
+          (
+            existing().status == 'Agendada'
+            && incoming().status == 'Confirmada'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          ) ||
+          // Action 2: Iniciar atendimento
+          (
+            existing().status in ['Agendada', 'Confirmada']
+            && incoming().status == 'Em Andamento'
+            && 'startedAt' in incoming()
+            && incoming().startedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'startedAt', 'updatedAt'])
+          ) ||
+          // Action 3: Concluir consulta
+          (
+            existing().status in ['Confirmada', 'Em Andamento']
+            && incoming().status == 'Concluída'
+            && 'completedAt' in incoming()
+            && incoming().completedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'completedAt', 'notes', 'updatedAt'])
+          ) ||
+          // Action 4: Cancelar consulta
+          (
+            incoming().status == 'Cancelada'
+            && 'cancelReason' in incoming()
+            && incoming().cancelReason is string
+            && incoming().cancelReason.size() >= 3
+            && incoming().cancelReason.size() <= 300
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'cancelReason', 'updatedAt'])
+          ) ||
+          // Action 5: Editar / Remarcar consulta
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'patientName',
+              'phone',
+              'specialty',
+              'doctorName',
+              'date',
+              'time',
+              'status',
+              'type',
+              'insurance',
+              'room',
+              'unitId',
+              'notes',
+              'cancelReason',
+              'startedAt',
+              'completedAt',
+              'updatedAt'
+            ])
+            && (incoming().status in ['Em Andamento', 'Concluída'] || !('startedAt' in incoming()))
+            && (incoming().status == 'Concluída' || !('completedAt' in incoming()))
+            && (incoming().status != 'Em Andamento' || existing().status == 'Em Andamento' || ('startedAt' in incoming() && incoming().startedAt == request.time))
+            && (incoming().status != 'Concluída' || ('completedAt' in incoming() && incoming().completedAt == request.time))
+            && (incoming().status != 'Cancelada' || ('cancelReason' in incoming() && incoming().cancelReason is string && incoming().cancelReason.size() >= 3))
+            && (!('startedAt' in existing()) || incoming().startedAt == existing().startedAt)
+          )
+        );
+
+      allow delete: if isValidId(consultationId) && isOwner();
+    }
+  }
+}

@@ -7,7 +7,12 @@ export type NavSection =
 
 export type ClinicUnitId = 'unidade-principal' | 'unidade-centro' | 'unidade-sul';
 
-export type ConsultationStatus = 'Agendada' | 'Confirmada' | 'Concluída' | 'Cancelada';
+export type ConsultationStatus =
+  | 'Agendada'
+  | 'Confirmada'
+  | 'Em Andamento'
+  | 'Concluída'
+  | 'Cancelada';
 
 export type ConsultationType =
   | '1ª Consulta'
@@ -42,6 +47,7 @@ export interface Doctor {
 
 export interface Consultation {
   id: string;
+  userId?: string;
   patientName: string;
   phone: string;
   specialty: string;
@@ -55,14 +61,19 @@ export interface Consultation {
   unitId: ClinicUnitId;
   notes?: string;
   cancelReason?: string;
+  startedAt?: string;
+  completedAt?: string;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface AuthSession {
-  id?: string;
+  id: string;
   email: string;
   name: string;
   role: string;
   crm: string;
+  photoUrl?: string;
 }
 
 export interface ToastMessage {

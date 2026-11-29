@@ -1,27 +1,32 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import type { User } from '@supabase/supabase-js';
-import { AlertCircle, RefreshCw } from 'lucide-react';
+import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
+import { AlertCircle } from 'lucide-react';
 import { CLINIC_UNITS, INITIAL_DOCTORS } from '@/data/mockClinicData';
-import { getSupabaseClient, isSupabaseConfigured } from '@/lib/supabaseClient';
+import { canEditConsultation } from '@/lib/consultationValidation';
+import { auth, formatFirestoreUiError, testFirestoreConnection } from '@/lib/firebase';
 import {
-  createConsultationInSupabase,
-  deleteConsultationInSupabase,
-  listConsultationsFromSupabase,
-  seedSampleConsultationsInSupabase,
-  updateConsultationInSupabase,
-} from '@/services/consultationsService';
+  cancelConsultation,
+  completeConsultation,
+  confirmConsultation,
+  createConsultation,
+  deleteConsultation,
+  seedSampleConsultations,
+  startConsultation,
+  subscribeConsultations,
+  updateConsultation,
+} from '@/services/clinicFirestore';
 import {
   AuthSession,
   ClinicUnitId,
   Consultation,
-  ConsultationStatus,
   Doctor,
   DoctorStatus,
   NavSection,
   ToastMessage,
 } from '@/types/clinic';
+import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { LoginScreen } from '@/components/LoginScreen';
 import { Sidebar } from '@/components/Sidebar';
 import { Header } from '@/components/Header';
@@ -29,9 +34,11 @@ import { DashboardView } from '@/components/DashboardView';
 import { ConsultationFormModal } from '@/components/ConsultationFormModal';
 import {
   CancelConsultationModal,
+  CompleteConsultationModal,
+  ConsultationDetailsModal,
   DeleteConsultationModal,
   ToastStack,
-} from '@/components/ConfirmActionModal';
+} from '@/components/ActionModals';
 import {
   AppointmentsScheduleSection,
   DoctorsSection,
@@ -39,32 +46,23 @@ import {
   SettingsSection,
 } from '@/components/SecondarySections';
 
-function mapUserToSession(user: User): AuthSession {
+function mapFirebaseUserToSession(user: User): AuthSession {
   const email = user.email || 'usuario@mediagenda.com.br';
-  const metadata = (user.user_metadata || {}) as Record<string, unknown>;
-  const fullName =
-    typeof metadata.full_name === 'string' && metadata.full_name.trim()
-      ? metadata.full_name.trim()
-      : email.split('@')[0];
-  const role =
-    typeof metadata.role === 'string' && metadata.role.trim()
-      ? metadata.role.trim()
-      : 'Gestão Clínica';
-  const crm =
-    typeof metadata.crm === 'string' && metadata.crm.trim() ? metadata.crm.trim() : 'MediAgenda';
+  const name = user.displayName?.trim() || email.split('@')[0];
 
   return {
-    id: user.id,
+    id: user.uid,
     email,
-    name: fullName,
-    role,
-    crm,
+    name,
+    role: 'Gestão Clínica',
+    crm: 'MediAgenda',
+    photoUrl: user.photoURL || undefined,
   };
 }
 
-export const MediAgendaApp: React.FC = () => {
+const MediAgendaWorkspace: React.FC = () => {
   const [session, setSession] = useState<AuthSession | null>(null);
-  const [hydrated, setHydrated] = useState(() => !isSupabaseConfigured());
+  const [authReady, setAuthReady] = useState(false);
 
   const [consultations, setConsultations] = useState<Consultation[]>([]);
   const [loadingData, setLoadingData] = useState(false);
@@ -85,6 +83,8 @@ export const MediAgendaApp: React.FC = () => {
   const [editingConsultation, setEditingConsultation] = useState<Consultation | null>(null);
   const [prefillTime, setPrefillTime] = useState<string | undefined>(undefined);
   const [prefillDoctorName, setPrefillDoctorName] = useState<string | undefined>(undefined);
+  const [detailsTargetId, setDetailsTargetId] = useState<string | null>(null);
+  const [completeTarget, setCompleteTarget] = useState<Consultation | null>(null);
   const [cancelTarget, setCancelTarget] = useState<Consultation | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Consultation | null>(null);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
@@ -104,78 +104,59 @@ export const MediAgendaApp: React.FC = () => {
     []
   );
 
-  const loadConsultations = useCallback(async () => {
-    setLoadingData(true);
-    setDbError(null);
-    try {
-      const list = await listConsultationsFromSupabase();
-      setConsultations(list);
-    } catch (err) {
-      setDbError(
-        err instanceof Error ? err.message : 'Erro ao carregar consultas do Supabase.'
-      );
-    } finally {
-      setLoadingData(false);
-    }
-  }, []);
-
   useEffect(() => {
-    if (!isSupabaseConfigured()) {
-      return;
-    }
+    void testFirestoreConnection();
 
-    const supabase = getSupabaseClient();
-
-    supabase.auth
-      .getSession()
-      .then(({ data }) => {
-        if (data.session?.user) {
-          setSession(mapUserToSession(data.session.user));
-          void loadConsultations();
-        }
-      })
-      .finally(() => {
-        setHydrated(true);
-      });
-
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((event, nextSession) => {
-      if (nextSession?.user) {
-        setSession(mapUserToSession(nextSession.user));
-        if (event === 'SIGNED_IN') {
-          void loadConsultations();
-        }
+    const unsubscribeAuth = onAuthStateChanged(auth, (user) => {
+      if (user) {
+        setSession(mapFirebaseUserToSession(user));
+        setLoadingData(true);
       } else {
         setSession(null);
         setConsultations([]);
+        setLoadingData(false);
         setDbError(null);
       }
+      setAuthReady(true);
     });
 
     return () => {
-      subscription.unsubscribe();
+      unsubscribeAuth();
     };
-  }, [loadConsultations]);
+  }, []);
+
+  // Only attach onSnapshot listener when auth is ready and user is authenticated
+  useEffect(() => {
+    if (!authReady || !session?.id) return;
+
+    const unsubscribeSnapshot = subscribeConsultations(
+      session.id,
+      (items) => {
+        setConsultations(items);
+        setLoadingData(false);
+        setDbError(null);
+      },
+      (err) => {
+        setLoadingData(false);
+        const msg = formatFirestoreUiError(err);
+        setDbError(msg);
+        pushToast('Erro de sincronização', msg, 'error');
+      }
+    );
+
+    return () => {
+      unsubscribeSnapshot();
+    };
+  }, [authReady, session?.id, pushToast]);
 
   const handleLogout = async () => {
     try {
-      if (isSupabaseConfigured()) {
-        const { error } = await getSupabaseClient().auth.signOut();
-        if (error) {
-          pushToast('Erro ao encerrar sessão', error.message, 'error');
-          return;
-        }
-      }
+      await signOut(auth);
       setSession(null);
       setConsultations([]);
       setActiveSection('dashboard');
     } catch (err) {
-      pushToast(
-        'Erro ao encerrar sessão',
-        err instanceof Error ? err.message : 'Tente novamente.',
-        'error'
-      );
+      pushToast('Erro ao encerrar sessão', formatFirestoreUiError(err), 'error');
     }
   };
 
@@ -187,6 +168,15 @@ export const MediAgendaApp: React.FC = () => {
   };
 
   const handleOpenEdit = (consultation: Consultation) => {
+    if (!canEditConsultation(consultation.status)) {
+      pushToast(
+        'Edição bloqueada',
+        `Consultas com status "${consultation.status}" não podem ser alteradas.`,
+        'error'
+      );
+      setDetailsTargetId(consultation.id);
+      return;
+    }
     setEditingConsultation(consultation);
     setPrefillTime(undefined);
     setPrefillDoctorName(undefined);
@@ -195,70 +185,104 @@ export const MediAgendaApp: React.FC = () => {
 
   const handleSaveConsultation = async (
     payload: Omit<Consultation, 'id'>,
-    existingId?: string
+    existing?: Consultation | null
   ) => {
-    if (existingId) {
-      const updated = await updateConsultationInSupabase(existingId, payload);
-      setConsultations((prev) => prev.map((c) => (c.id === existingId ? updated : c)));
-      pushToast('Consulta atualizada', `${updated.patientName} · ${updated.time}`);
+    if (!session?.id) {
+      throw new Error('Sessão expirada. Faça login novamente.');
+    }
+
+    if (existing) {
+      await updateConsultation(session.id, existing, payload);
+      pushToast('Consulta atualizada', `${payload.patientName} · ${payload.time}`);
     } else {
-      const created = await createConsultationInSupabase(payload);
-      setConsultations((prev) =>
-        [...prev, created].sort((a, b) => {
-          const cmpDate = a.date.localeCompare(b.date);
-          return cmpDate !== 0 ? cmpDate : a.time.localeCompare(b.time);
-        })
-      );
-      pushToast('Consulta agendada', `${created.patientName} · ${created.time}`);
+      await createConsultation(session.id, payload);
+      pushToast('Consulta agendada', `${payload.patientName} · ${payload.time}`);
     }
   };
 
-  const handleQuickStatus = async (
+  const handleConfirmStatus = async (consultation: Consultation) => {
+    setBusyConsultationId(consultation.id);
+    try {
+      await confirmConsultation(consultation);
+      pushToast('Consulta confirmada', `${consultation.patientName} · ${consultation.time}`);
+    } catch (err) {
+      pushToast('Ação não permitida', formatFirestoreUiError(err), 'error');
+    } finally {
+      setBusyConsultationId(null);
+    }
+  };
+
+  const handleStartAttendance = async (consultation: Consultation) => {
+    setBusyConsultationId(consultation.id);
+    try {
+      await startConsultation(consultation);
+      pushToast(
+        'Atendimento iniciado',
+        `${consultation.patientName} está Em Andamento.`,
+        'success'
+      );
+    } catch (err) {
+      pushToast('Ação não permitida', formatFirestoreUiError(err), 'error');
+    } finally {
+      setBusyConsultationId(null);
+    }
+  };
+
+  const handleCompleteAttendance = async (
     consultation: Consultation,
-    nextStatus: ConsultationStatus
+    closingObservation?: string
   ) => {
     setBusyConsultationId(consultation.id);
     try {
-      const updated = await updateConsultationInSupabase(consultation.id, {
-        status: nextStatus,
-      });
-      setConsultations((prev) => prev.map((c) => (c.id === consultation.id ? updated : c)));
-      pushToast(`Status alterado para ${nextStatus}`, consultation.patientName, 'success');
-    } catch (err) {
+      await completeConsultation(consultation, closingObservation);
       pushToast(
-        'Erro ao atualizar status',
-        err instanceof Error ? err.message : 'Tente novamente.',
-        'error'
+        'Consulta concluída',
+        `${consultation.patientName} finalizada com sucesso.`,
+        'success'
       );
+    } catch (err) {
+      const msg = formatFirestoreUiError(err);
+      pushToast('Erro ao concluir consulta', msg, 'error');
+      throw err;
     } finally {
       setBusyConsultationId(null);
     }
   };
 
   const handleConfirmCancel = async (consultation: Consultation, reason: string) => {
-    const updated = await updateConsultationInSupabase(consultation.id, {
-      status: 'Cancelada',
-      cancelReason: reason,
-    });
-    setConsultations((prev) => prev.map((c) => (c.id === consultation.id ? updated : c)));
-    pushToast('Consulta cancelada', `${consultation.patientName} · ${consultation.time}`);
+    setBusyConsultationId(consultation.id);
+    try {
+      await cancelConsultation(consultation, reason);
+      pushToast(
+        'Consulta cancelada',
+        `${consultation.patientName} · horário de ${consultation.time} liberado.`
+      );
+    } catch (err) {
+      const msg = formatFirestoreUiError(err);
+      pushToast('Erro ao cancelar consulta', msg, 'error');
+      throw err;
+    } finally {
+      setBusyConsultationId(null);
+    }
   };
 
   const handleConfirmDelete = async (consultation: Consultation) => {
-    await deleteConsultationInSupabase(consultation.id);
-    setConsultations((prev) => prev.filter((c) => c.id !== consultation.id));
+    await deleteConsultation(consultation.id);
     pushToast('Consulta excluída', `${consultation.patientName} removida da agenda.`);
   };
 
   const handleSeedSamples = async () => {
+    if (!session?.id) return;
     setSeeding(true);
     setDbError(null);
     try {
-      const created = await seedSampleConsultationsInSupabase();
-      setConsultations(created);
-      pushToast('Agenda de exemplo carregada', `${created.length} consultas salvas no Supabase.`);
+      const count = await seedSampleConsultations(session.id);
+      pushToast(
+        'Agenda de exemplo carregada',
+        `${count} consultas salvas no Cloud Firestore.`
+      );
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Erro ao inserir consultas de exemplo.';
+      const msg = formatFirestoreUiError(err);
       setDbError(msg);
       pushToast('Erro ao carregar exemplos', msg, 'error');
     } finally {
@@ -275,6 +299,7 @@ export const MediAgendaApp: React.FC = () => {
       'Data',
       'Horario',
       'Status',
+      'MotivoCancelamento',
     ];
     const rows = filtered.map((c) => [
       `"${c.patientName}"`,
@@ -284,6 +309,7 @@ export const MediAgendaApp: React.FC = () => {
       c.date,
       c.time,
       c.status,
+      `"${c.cancelReason || ''}"`,
     ]);
     const csv = [header.join(';'), ...rows.map((r) => r.join(';'))].join('\n');
     const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
@@ -309,7 +335,12 @@ export const MediAgendaApp: React.FC = () => {
     [consultations, activeUnitId]
   );
 
-  if (!hydrated) {
+  const detailsTarget = useMemo(
+    () => consultations.find((c) => c.id === detailsTargetId) || null,
+    [consultations, detailsTargetId]
+  );
+
+  if (!authReady) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="text-sm font-semibold text-primary">Carregando MediAgenda...</div>
@@ -354,19 +385,9 @@ export const MediAgendaApp: React.FC = () => {
 
         <main className="w-full pt-16 flex-1 px-4 sm:px-6 pb-8 bg-background">
           {dbError && (
-            <div className="mt-4 p-4 rounded-xl bg-error-container text-on-error-container flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="flex items-start gap-2.5 text-xs font-medium">
-                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-                <span>{dbError}</span>
-              </div>
-              <button
-                type="button"
-                onClick={() => void loadConsultations()}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-container-lowest text-on-surface text-xs font-semibold cursor-pointer self-start sm:self-auto shrink-0"
-              >
-                <RefreshCw className="w-3.5 h-3.5" />
-                <span>Tentar novamente</span>
-              </button>
+            <div className="mt-4 p-4 rounded-xl bg-error-container text-on-error-container flex items-start gap-2.5 text-xs font-medium">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>{dbError}</span>
             </div>
           )}
 
@@ -382,7 +403,10 @@ export const MediAgendaApp: React.FC = () => {
               onSeedSamples={handleSeedSamples}
               onOpenCreate={handleOpenCreate}
               onOpenEdit={handleOpenEdit}
-              onQuickStatus={handleQuickStatus}
+              onOpenDetails={(c) => setDetailsTargetId(c.id)}
+              onConfirmConsultation={handleConfirmStatus}
+              onStartConsultation={handleStartAttendance}
+              onRequestComplete={(c) => setCompleteTarget(c)}
               onRequestCancel={(c) => setCancelTarget(c)}
               onRequestDelete={(c) => setDeleteTarget(c)}
               onExportCsv={handleExportCsv}
@@ -395,7 +419,7 @@ export const MediAgendaApp: React.FC = () => {
               doctors={doctors}
               activeUnitId={activeUnitId}
               onOpenCreate={handleOpenCreate}
-              onOpenEdit={handleOpenEdit}
+              onOpenEdit={(c) => setDetailsTargetId(c.id)}
             />
           )}
 
@@ -403,7 +427,7 @@ export const MediAgendaApp: React.FC = () => {
             <PatientsSection
               consultations={consultations}
               onOpenCreate={() => handleOpenCreate()}
-              onOpenEdit={handleOpenEdit}
+              onOpenEdit={(c) => setDetailsTargetId(c.id)}
             />
           )}
 
@@ -443,6 +467,7 @@ export const MediAgendaApp: React.FC = () => {
           setFormOpen(false);
           setEditingConsultation(null);
         }}
+        userId={session.id}
         editingConsultation={editingConsultation}
         existingConsultations={consultations}
         doctors={doctors}
@@ -450,6 +475,23 @@ export const MediAgendaApp: React.FC = () => {
         prefillTime={prefillTime}
         prefillDoctorName={prefillDoctorName}
         onSave={handleSaveConsultation}
+      />
+
+      <ConsultationDetailsModal
+        consultation={detailsTarget}
+        busy={Boolean(detailsTarget && busyConsultationId === detailsTarget.id)}
+        onClose={() => setDetailsTargetId(null)}
+        onConfirm={handleConfirmStatus}
+        onStart={handleStartAttendance}
+        onRequestComplete={(c) => setCompleteTarget(c)}
+        onRequestCancel={(c) => setCancelTarget(c)}
+        onOpenEdit={handleOpenEdit}
+      />
+
+      <CompleteConsultationModal
+        consultation={completeTarget}
+        onClose={() => setCompleteTarget(null)}
+        onConfirmComplete={handleCompleteAttendance}
       />
 
       <CancelConsultationModal
@@ -469,5 +511,13 @@ export const MediAgendaApp: React.FC = () => {
         onDismiss={(id) => setToasts((prev) => prev.filter((t) => t.id !== id))}
       />
     </div>
+  );
+};
+
+export const MediAgendaApp: React.FC = () => {
+  return (
+    <ErrorBoundary>
+      <MediAgendaWorkspace />
+    </ErrorBoundary>
   );
 };

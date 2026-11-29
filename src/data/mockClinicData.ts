@@ -110,7 +110,7 @@ export const INITIAL_CONSULTATIONS: Consultation[] = [
     doctorName: 'Dra. Carolina Castro',
     date: '2026-11-28',
     time: '09:15',
-    status: 'Confirmada',
+    status: 'Em Andamento',
     type: '1ª Consulta',
     insurance: 'Bradesco Saúde Top',
     room: 'Consultório 01',

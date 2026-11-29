@@ -1,0 +1,144 @@
+{
+  "entities": {
+    "Consultation": {
+      "title": "Consultation",
+      "description": "Agendamento e ciclo completo de atendimento de uma consulta médica no MediAgenda.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID do usuário proprietário autenticado via Firebase Auth.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "patientName": {
+          "type": "string",
+          "description": "Nome completo do paciente.",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "phone": {
+          "type": "string",
+          "description": "Telefone de contato com DDD.",
+          "minLength": 8,
+          "maxLength": 32
+        },
+        "specialty": {
+          "type": "string",
+          "description": "Especialidade médica da consulta.",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "doctorName": {
+          "type": "string",
+          "description": "Nome do médico responsável.",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "date": {
+          "type": "string",
+          "description": "Data da consulta no formato YYYY-MM-DD.",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "time": {
+          "type": "string",
+          "description": "Horário da consulta no formato HH:MM.",
+          "minLength": 5,
+          "maxLength": 5,
+          "pattern": "^\\d{2}:\\d{2}$"
+        },
+        "status": {
+          "type": "string",
+          "description": "Status atual no ciclo de atendimento.",
+          "maxLength": 20,
+          "enum": ["Agendada", "Confirmada", "Em Andamento", "Concluída", "Cancelada"]
+        },
+        "type": {
+          "type": "string",
+          "description": "Modalidade da consulta.",
+          "maxLength": 30,
+          "enum": ["1ª Consulta", "Retorno", "Exame ECG", "Telemedicina", "Encaixe"]
+        },
+        "insurance": {
+          "type": "string",
+          "description": "Convênio ou forma de pagamento.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "room": {
+          "type": "string",
+          "description": "Consultório ou sala virtual.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "unitId": {
+          "type": "string",
+          "description": "Identificador da unidade clínica.",
+          "maxLength": 40,
+          "enum": ["unidade-principal", "unidade-centro", "unidade-sul"]
+        },
+        "notes": {
+          "type": "string",
+          "description": "Observações clínicas ou de encerramento.",
+          "maxLength": 500
+        },
+        "cancelReason": {
+          "type": "string",
+          "description": "Motivo informado ao cancelar a consulta.",
+          "maxLength": 300
+        },
+        "startedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Carimbo de data/hora de início do atendimento (serverTimestamp).",
+          "maxLength": 40
+        },
+        "completedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Carimbo de data/hora de conclusão do atendimento (serverTimestamp).",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Carimbo de data/hora de criação (serverTimestamp).",
+          "maxLength": 40
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Carimbo de data/hora da última atualização (serverTimestamp).",
+          "maxLength": 40
+        }
+      },
+      "required": [
+        "userId",
+        "patientName",
+        "phone",
+        "specialty",
+        "doctorName",
+        "date",
+        "time",
+        "status",
+        "type",
+        "insurance",
+        "room",
+        "unitId",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/consultations/{consultationId}": {
+      "schema": {
+        "$ref": "#/entities/Consultation"
+      },
+      "description": "Consultas médicas do sistema MediAgenda isoladas por proprietário autenticado."
+    }
+  }
+}

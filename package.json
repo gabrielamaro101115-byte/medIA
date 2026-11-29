@@ -11,8 +11,10 @@
     "lint": "tsc --noEmit && eslint ."
   },
   "dependencies": {
+    "@firebase/eslint-plugin-security-rules": "^0.0.2",
     "@supabase/supabase-js": "^2.119.2",
     "@tailwindcss/postcss": "^4.3.5",
+    "firebase": "^13.4.0",
     "lucide-react": "^0.546.0",
     "next": "^16.4.6",
     "postcss": "^8.5.34",

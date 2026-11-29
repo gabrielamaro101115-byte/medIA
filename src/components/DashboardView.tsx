@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from 'react';
 import Image from 'next/image';
 import {
+  Activity,
   CalendarClock,
   CalendarRange,
   CheckCircle2,
@@ -10,8 +11,10 @@ import {
   Clock,
   Download,
   Edit3,
+  Eye,
   List,
   Phone,
+  Play,
   PlusCircle,
   Search,
   Stethoscope,
@@ -20,6 +23,13 @@ import {
   XCircle,
 } from 'lucide-react';
 import { SPECIALTIES } from '@/data/mockClinicData';
+import {
+  canCancelConsultation,
+  canCompleteConsultation,
+  canConfirmConsultation,
+  canEditConsultation,
+  canStartConsultation,
+} from '@/lib/consultationValidation';
 import { getTodayIso, getTomorrowIso } from '@/lib/dateUtils';
 import { ClinicUnit, Consultation, ConsultationStatus, Doctor } from '@/types/clinic';
 
@@ -37,7 +47,10 @@ interface DashboardViewProps {
   onSeedSamples: () => Promise<void>;
   onOpenCreate: (prefillTime?: string, prefillDoctorName?: string) => void;
   onOpenEdit: (consultation: Consultation) => void;
-  onQuickStatus: (consultation: Consultation, nextStatus: ConsultationStatus) => Promise<void>;
+  onOpenDetails: (consultation: Consultation) => void;
+  onConfirmConsultation: (consultation: Consultation) => Promise<void>;
+  onStartConsultation: (consultation: Consultation) => Promise<void>;
+  onRequestComplete: (consultation: Consultation) => void;
   onRequestCancel: (consultation: Consultation) => void;
   onRequestDelete: (consultation: Consultation) => void;
   onExportCsv: (filtered: Consultation[]) => void;
@@ -45,9 +58,17 @@ interface DashboardViewProps {
 
 const PAGE_SIZE = 6;
 
-const STATUS_BADGE: Record<ConsultationStatus, { bg: string; dot: string }> = {
+const STATUS_BADGE: Record<
+  ConsultationStatus,
+  { bg: string; dot: string; pulse?: boolean }
+> = {
   Agendada: { bg: 'bg-surface-container text-secondary', dot: 'bg-secondary' },
   Confirmada: { bg: 'bg-surface-container-high text-primary', dot: 'bg-primary' },
+  'Em Andamento': {
+    bg: 'bg-primary-container text-on-primary shadow-xs ring-2 ring-primary-fixed',
+    dot: 'bg-tertiary-fixed',
+    pulse: true,
+  },
   Concluída: { bg: 'bg-tertiary-fixed/50 text-tertiary', dot: 'bg-tertiary' },
   Cancelada: { bg: 'bg-error-container text-error', dot: 'bg-error' },
 };
@@ -56,6 +77,16 @@ function formatDateBr(isoDate: string): string {
   const parts = isoDate.split('-');
   if (parts.length !== 3) return isoDate;
   return `${parts[2]}/${parts[1]}/${parts[0]}`;
+}
+
+function formatTimeOnly(iso?: string): string | null {
+  if (!iso) return null;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return null;
+  return new Intl.DateTimeFormat('pt-BR', {
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(d);
 }
 
 function getInitials(name: string): string {
@@ -77,7 +108,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   onSeedSamples,
   onOpenCreate,
   onOpenEdit,
-  onQuickStatus,
+  onOpenDetails,
+  onConfirmConsultation,
+  onStartConsultation,
+  onRequestComplete,
   onRequestCancel,
   onRequestDelete,
   onExportCsv,
@@ -107,9 +141,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     const total = periodConsultations.length;
     const agendadas = periodConsultations.filter((c) => c.status === 'Agendada').length;
     const confirmadas = periodConsultations.filter((c) => c.status === 'Confirmada').length;
+    const emAndamento = periodConsultations.filter((c) => c.status === 'Em Andamento').length;
     const concluidas = periodConsultations.filter((c) => c.status === 'Concluída').length;
     const canceladas = periodConsultations.filter((c) => c.status === 'Cancelada').length;
-    return { total, agendadas, confirmadas, concluidas, canceladas };
+    return { total, agendadas, confirmadas, emAndamento, concluidas, canceladas };
   }, [periodConsultations]);
 
   const filtered = useMemo(() => {
@@ -155,7 +190,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             Painel de Agendamentos
           </h1>
           <p className="text-sm text-on-surface-variant mt-0.5">
-            Gerencie consultas médicas, confirmações, remarcações e atendimentos com{' '}
+            Gerencie consultas médicas, atendimentos em andamento, conclusões e remarcações com{' '}
             <span className="text-primary font-semibold tabular-nums">
               {counts.total} registros
             </span>{' '}
@@ -210,8 +245,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
       </div>
 
-      {/* 4 Summary KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+      {/* 5 Summary KPI Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
         <div className="bg-surface-container-lowest p-4 rounded-xl shadow-xs">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-on-surface-variant">Total / Agendadas</span>
@@ -220,11 +255,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             </div>
           </div>
           <div className="mt-3 flex items-baseline gap-2">
-            <span className="font-display text-[32px] leading-none font-bold text-on-surface tabular-nums">
+            <span className="font-display text-[30px] leading-none font-bold text-on-surface tabular-nums">
               {counts.total}
             </span>
             <span className="text-xs text-on-surface-variant tabular-nums">
-              ({counts.agendadas} agendadas)
+              ({counts.agendadas} agend.)
             </span>
           </div>
           <div className="mt-3 flex items-center gap-1.5 text-[11px] text-tertiary">
@@ -242,15 +277,48 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             </div>
           </div>
           <div className="mt-3 flex items-baseline gap-2">
-            <span className="font-display text-[32px] leading-none font-bold text-primary tabular-nums">
+            <span className="font-display text-[30px] leading-none font-bold text-primary tabular-nums">
               {counts.confirmadas}
             </span>
             <span className="text-xs text-on-surface-variant tabular-nums">
-              de {counts.total} ({confirmRate}%)
+              ({confirmRate}%)
             </span>
           </div>
           <div className="mt-3 text-[11px] text-on-surface-variant">
-            Prontas para atendimento
+            Prontas para iniciar
+          </div>
+        </div>
+
+        <div className="bg-surface-container-lowest p-4 rounded-xl shadow-xs ring-1 ring-primary-container/25">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-primary">Em Andamento</span>
+            <div className="w-9 h-9 rounded-lg bg-primary-container text-on-primary flex items-center justify-center">
+              <Activity className="w-5 h-5" />
+            </div>
+          </div>
+          <div className="mt-3 flex items-baseline gap-2">
+            <span className="font-display text-[30px] leading-none font-bold text-primary tabular-nums">
+              {counts.emAndamento}
+            </span>
+            <span className="text-xs text-on-surface-variant">em consultório</span>
+          </div>
+          <div className="mt-3 flex items-center justify-between text-[11px]">
+            <span className="inline-flex items-center gap-1.5 text-primary font-semibold">
+              <span className="w-2 h-2 rounded-full bg-primary-container animate-pulse" />
+              Atendimento ativo
+            </span>
+            {counts.emAndamento > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setStatusFilter('Em Andamento');
+                  setPage(1);
+                }}
+                className="text-primary font-semibold hover:underline cursor-pointer"
+              >
+                Filtrar
+              </button>
+            )}
           </div>
         </div>
 
@@ -262,10 +330,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             </div>
           </div>
           <div className="mt-3 flex items-baseline gap-2">
-            <span className="font-display text-[32px] leading-none font-bold text-tertiary tabular-nums">
+            <span className="font-display text-[30px] leading-none font-bold text-tertiary tabular-nums">
               {counts.concluidas}
             </span>
-            <span className="text-xs text-on-surface-variant">consultas finalizadas</span>
+            <span className="text-xs text-on-surface-variant">finalizadas</span>
           </div>
           <div className="mt-3 text-[11px] text-tertiary font-medium">
             Atendimento realizado
@@ -280,7 +348,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             </div>
           </div>
           <div className="mt-3 flex items-baseline gap-2">
-            <span className="font-display text-[32px] leading-none font-bold text-error tabular-nums">
+            <span className="font-display text-[30px] leading-none font-bold text-error tabular-nums">
               {counts.canceladas}
             </span>
             <span className="text-xs text-on-surface-variant tabular-nums">
@@ -297,7 +365,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               }}
               className="text-primary font-semibold hover:underline cursor-pointer"
             >
-              Filtrar canceladas
+              Ver canceladas
             </button>
           </div>
         </div>
@@ -372,6 +440,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     { id: 'Todos', label: `Todos (${counts.total})` },
                     { id: 'Agendada', label: `Agendada (${counts.agendadas})` },
                     { id: 'Confirmada', label: `Confirmada (${counts.confirmadas})` },
+                    { id: 'Em Andamento', label: `Em Andamento (${counts.emAndamento})` },
                     { id: 'Concluída', label: `Concluída (${counts.concluidas})` },
                     { id: 'Cancelada', label: `Cancelada (${counts.canceladas})` },
                   ] as { id: StatusFilter; label: string }[]
@@ -427,7 +496,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           {loadingData ? (
             <div className="bg-surface-container-lowest rounded-xl shadow-xs py-12 px-6 text-center flex flex-col items-center gap-2">
               <p className="text-sm font-semibold text-primary">
-                Sincronizando consultas com o Supabase...
+                Sincronizando consultas em tempo real com o Cloud Firestore...
               </p>
               <p className="text-xs text-on-surface-variant">
                 Aguarde enquanto carregamos a agenda da unidade.
@@ -437,12 +506,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <div className="bg-surface-container-lowest rounded-xl shadow-xs py-12 px-6 text-center flex flex-col items-center gap-2.5">
               <p className="text-sm font-semibold text-on-surface">
                 {consultations.length === 0
-                  ? 'Nenhuma consulta cadastrada no banco de dados'
+                  ? 'Nenhuma consulta cadastrada no Cloud Firestore'
                   : 'Nenhuma consulta encontrada para os filtros selecionados'}
               </p>
               <p className="text-xs text-on-surface-variant">
                 {consultations.length === 0
-                  ? 'Cadastre a primeira consulta médica ou carregue uma agenda de exemplo no Supabase.'
+                  ? 'Cadastre a primeira consulta médica ou carregue uma agenda de exemplo no Firestore.'
                   : 'Limpe os filtros ou cadastre um novo agendamento médico.'}
               </p>
               <div className="flex flex-wrap items-center justify-center gap-2 mt-2">
@@ -491,18 +560,27 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                           <th className="py-3 px-4">Paciente & Telefone</th>
                           <th className="py-3 px-4">Especialidade & Médico</th>
                           <th className="py-3 px-4">Status</th>
-                          <th className="py-3 px-4 text-right">Ações CRUD</th>
+                          <th className="py-3 px-4 text-right">Fluxo & Ações</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-surface-container-low text-[13px]">
                         {paginated.map((c) => {
                           const badge = STATUS_BADGE[c.status];
                           const isCancelled = c.status === 'Cancelada';
+                          const isInProgress = c.status === 'Em Andamento';
+                          const startedTime = formatTimeOnly(c.startedAt);
+                          const completedTime = formatTimeOnly(c.completedAt);
+                          const isBusy = busyConsultationId === c.id;
+
                           return (
                             <tr
                               key={c.id}
-                              className={`hover:bg-surface-container-low/50 transition-colors ${
-                                isCancelled ? 'opacity-75' : ''
+                              className={`transition-colors ${
+                                isInProgress
+                                  ? 'bg-primary-fixed/15 hover:bg-primary-fixed/25'
+                                  : isCancelled
+                                  ? 'opacity-75 hover:bg-surface-container-low/40'
+                                  : 'hover:bg-surface-container-low/50'
                               }`}
                             >
                               <td className="py-3.5 px-4 whitespace-nowrap">
@@ -517,6 +595,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                                   <span className="text-[11px] text-on-surface-variant tabular-nums">
                                     {formatDateBr(c.date)} · {c.type}
                                   </span>
+                                  {startedTime && (
+                                    <span className="text-[10px] text-primary font-semibold tabular-nums mt-0.5">
+                                      Início {startedTime}
+                                      {completedTime ? ` · Fim ${completedTime}` : ''}
+                                    </span>
+                                  )}
                                 </div>
                               </td>
 
@@ -537,6 +621,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                                       <Phone className="w-3 h-3 text-primary" />
                                       <span>{c.phone}</span>
                                     </span>
+                                    {isCancelled && c.cancelReason && (
+                                      <span className="text-[11px] text-error truncate max-w-[210px]">
+                                        Motivo: {c.cancelReason}
+                                      </span>
+                                    )}
                                   </div>
                                 </div>
                               </td>
@@ -556,44 +645,76 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                                 <span
                                   className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold ${badge.bg}`}
                                 >
-                                  <span className={`w-1.5 h-1.5 rounded-full ${badge.dot}`} />
+                                  <span
+                                    className={`w-1.5 h-1.5 rounded-full ${badge.dot} ${
+                                      badge.pulse ? 'animate-pulse' : ''
+                                    }`}
+                                  />
                                   <span>{c.status}</span>
                                 </span>
                               </td>
 
                               <td className="py-3.5 px-4 text-right whitespace-nowrap">
                                 <div className="inline-flex items-center gap-1">
-                                  {c.status === 'Agendada' && (
+                                  {canConfirmConsultation(c.status) && (
                                     <button
                                       type="button"
-                                      disabled={busyConsultationId === c.id}
-                                      onClick={() => onQuickStatus(c, 'Confirmada')}
+                                      disabled={isBusy}
+                                      onClick={() => void onConfirmConsultation(c)}
                                       title="Confirmar Consulta"
                                       className="px-2.5 py-1.5 rounded-lg bg-surface-container-low hover:bg-surface-container text-primary text-xs font-semibold cursor-pointer disabled:opacity-60"
                                     >
-                                      {busyConsultationId === c.id ? 'Salvando...' : 'Confirmar'}
+                                      {isBusy ? 'Salvando...' : 'Confirmar'}
                                     </button>
                                   )}
-                                  {c.status === 'Confirmada' && (
+
+                                  {canStartConsultation(c.status) && (
                                     <button
                                       type="button"
-                                      disabled={busyConsultationId === c.id}
-                                      onClick={() => onQuickStatus(c, 'Concluída')}
-                                      title="Concluir Consulta"
-                                      className="px-2.5 py-1.5 rounded-lg bg-tertiary-fixed/50 hover:bg-tertiary-fixed text-tertiary text-xs font-semibold cursor-pointer disabled:opacity-60"
+                                      disabled={isBusy}
+                                      onClick={() => void onStartConsultation(c)}
+                                      title="Iniciar Atendimento"
+                                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-primary-container hover:bg-primary text-on-primary text-xs font-semibold cursor-pointer disabled:opacity-60"
                                     >
-                                      {busyConsultationId === c.id ? 'Salvando...' : 'Concluir'}
+                                      <Play className="w-3 h-3" />
+                                      <span>{isBusy ? 'Iniciando...' : 'Iniciar'}</span>
                                     </button>
                                   )}
+
+                                  {canCompleteConsultation(c.status) && (
+                                    <button
+                                      type="button"
+                                      disabled={isBusy}
+                                      onClick={() => onRequestComplete(c)}
+                                      title="Concluir Consulta"
+                                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-tertiary-fixed/60 hover:bg-tertiary-fixed text-tertiary text-xs font-semibold cursor-pointer disabled:opacity-60"
+                                    >
+                                      <CheckCircle2 className="w-3.5 h-3.5" />
+                                      <span>Concluir</span>
+                                    </button>
+                                  )}
+
                                   <button
                                     type="button"
-                                    onClick={() => onOpenEdit(c)}
-                                    title="Editar ou Remarcar"
-                                    className="p-1.5 rounded-lg hover:bg-surface-container text-primary transition-colors cursor-pointer"
+                                    onClick={() => onOpenDetails(c)}
+                                    title="Detalhes da Consulta"
+                                    className="p-1.5 rounded-lg hover:bg-surface-container text-on-surface-variant hover:text-primary transition-colors cursor-pointer"
                                   >
-                                    <Edit3 className="w-4 h-4" />
+                                    <Eye className="w-4 h-4" />
                                   </button>
-                                  {c.status !== 'Cancelada' && c.status !== 'Concluída' && (
+
+                                  {canEditConsultation(c.status) && (
+                                    <button
+                                      type="button"
+                                      onClick={() => onOpenEdit(c)}
+                                      title="Editar ou Remarcar"
+                                      className="p-1.5 rounded-lg hover:bg-surface-container text-primary transition-colors cursor-pointer"
+                                    >
+                                      <Edit3 className="w-4 h-4" />
+                                    </button>
+                                  )}
+
+                                  {canCancelConsultation(c.status) && (
                                     <button
                                       type="button"
                                       onClick={() => onRequestCancel(c)}
@@ -603,6 +724,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                                       <XCircle className="w-4 h-4" />
                                     </button>
                                   )}
+
                                   <button
                                     type="button"
                                     onClick={() => onRequestDelete(c)}
@@ -632,20 +754,38 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               >
                 {paginated.map((c) => {
                   const badge = STATUS_BADGE[c.status];
+                  const isCancelled = c.status === 'Cancelada';
+                  const isInProgress = c.status === 'Em Andamento';
+                  const startedTime = formatTimeOnly(c.startedAt);
+                  const completedTime = formatTimeOnly(c.completedAt);
+                  const isBusy = busyConsultationId === c.id;
+
                   return (
                     <div
                       key={c.id}
-                      className="bg-surface-container-lowest p-4 rounded-xl shadow-xs flex flex-col gap-3 border border-surface-container"
+                      className={`p-4 rounded-xl shadow-xs flex flex-col gap-3 border ${
+                        isInProgress
+                          ? 'bg-primary-fixed/10 border-primary-container/40'
+                          : 'bg-surface-container-lowest border-surface-container'
+                      }`}
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div>
-                          <div className="font-display text-lg font-bold text-primary tabular-nums">
+                          <div
+                            className={`font-display text-lg font-bold tabular-nums ${
+                              isCancelled ? 'text-outline line-through' : 'text-primary'
+                            }`}
+                          >
                             {c.time}{' '}
                             <span className="text-xs font-medium text-on-surface-variant">
                               · {formatDateBr(c.date)}
                             </span>
                           </div>
-                          <div className="text-sm font-bold text-on-surface mt-0.5">
+                          <div
+                            className={`text-sm font-bold mt-0.5 ${
+                              isCancelled ? 'text-outline line-through' : 'text-on-surface'
+                            }`}
+                          >
                             {c.patientName}
                           </div>
                           <div className="text-xs text-on-surface-variant flex items-center gap-1 mt-0.5 tabular-nums">
@@ -654,49 +794,85 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                           </div>
                         </div>
                         <span
-                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold shrink-0 ${badge.bg}`}
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold shrink-0 ${badge.bg}`}
                         >
-                          <span className={`w-1.5 h-1.5 rounded-full ${badge.dot}`} />
+                          <span
+                            className={`w-1.5 h-1.5 rounded-full ${badge.dot} ${
+                              badge.pulse ? 'animate-pulse' : ''
+                            }`}
+                          />
                           <span>{c.status}</span>
                         </span>
                       </div>
 
-                      <div className="text-xs text-on-surface-variant bg-surface-container-low/60 px-3 py-2 rounded-lg">
-                        <strong className="text-on-surface">{c.specialty}</strong> · {c.doctorName}
+                      <div className="text-xs text-on-surface-variant bg-surface-container-low/60 px-3 py-2 rounded-lg flex flex-col gap-0.5">
+                        <div>
+                          <strong className="text-on-surface">{c.specialty}</strong> · {c.doctorName}
+                        </div>
+                        {startedTime && (
+                          <div className="text-[11px] text-primary font-semibold tabular-nums">
+                            Início: {startedTime}
+                            {completedTime ? ` · Término: ${completedTime}` : ''}
+                          </div>
+                        )}
+                        {isCancelled && c.cancelReason && (
+                          <div className="text-[11px] text-error">Motivo: {c.cancelReason}</div>
+                        )}
                       </div>
 
                       <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-surface-container-low">
-                        <div className="flex items-center gap-1.5">
-                          {c.status === 'Agendada' && (
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {canConfirmConsultation(c.status) && (
                             <button
                               type="button"
-                              disabled={busyConsultationId === c.id}
-                              onClick={() => onQuickStatus(c, 'Confirmada')}
+                              disabled={isBusy}
+                              onClick={() => void onConfirmConsultation(c)}
                               className="px-2.5 py-1 rounded-lg bg-surface-container-low text-primary text-xs font-semibold cursor-pointer disabled:opacity-60"
                             >
-                              {busyConsultationId === c.id ? 'Salvando...' : 'Confirmar'}
+                              Confirmar
                             </button>
                           )}
-                          {c.status === 'Confirmada' && (
+                          {canStartConsultation(c.status) && (
                             <button
                               type="button"
-                              disabled={busyConsultationId === c.id}
-                              onClick={() => onQuickStatus(c, 'Concluída')}
-                              className="px-2.5 py-1 rounded-lg bg-tertiary-fixed/50 text-tertiary text-xs font-semibold cursor-pointer disabled:opacity-60"
+                              disabled={isBusy}
+                              onClick={() => void onStartConsultation(c)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-primary-container text-on-primary text-xs font-semibold cursor-pointer disabled:opacity-60"
                             >
-                              {busyConsultationId === c.id ? 'Salvando...' : 'Concluir'}
+                              <Play className="w-3 h-3" />
+                              <span>Iniciar</span>
+                            </button>
+                          )}
+                          {canCompleteConsultation(c.status) && (
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() => onRequestComplete(c)}
+                              className="px-2.5 py-1 rounded-lg bg-tertiary-fixed/60 text-tertiary text-xs font-semibold cursor-pointer disabled:opacity-60"
+                            >
+                              Concluir
                             </button>
                           )}
                         </div>
-                        <div className="flex items-center gap-1">
+                        <div className="flex items-center gap-1 ml-auto">
                           <button
                             type="button"
-                            onClick={() => onOpenEdit(c)}
-                            className="px-2.5 py-1 rounded-lg bg-surface-container-low text-primary text-xs font-semibold cursor-pointer"
+                            onClick={() => onOpenDetails(c)}
+                            aria-label="Ver detalhes"
+                            className="p-1.5 rounded-lg bg-surface-container-low text-on-surface-variant cursor-pointer"
                           >
-                            Editar
+                            <Eye className="w-3.5 h-3.5" />
                           </button>
-                          {c.status !== 'Cancelada' && c.status !== 'Concluída' && (
+                          {canEditConsultation(c.status) && (
+                            <button
+                              type="button"
+                              onClick={() => onOpenEdit(c)}
+                              className="px-2.5 py-1 rounded-lg bg-surface-container-low text-primary text-xs font-semibold cursor-pointer"
+                            >
+                              Editar
+                            </button>
+                          )}
+                          {canCancelConsultation(c.status) && (
                             <button
                               type="button"
                               onClick={() => onRequestCancel(c)}

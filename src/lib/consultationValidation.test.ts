@@ -1,13 +1,16 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  assertConsultationActionAllowed,
+  canCancelConsultation,
+  canCompleteConsultation,
+  canStartConsultation,
   DUPLICATE_SLOT_ERROR_MESSAGE,
   findDoctorSlotConflict,
+  getAllowedNextStatuses,
   validateConsultationInput,
 } from '@/lib/consultationValidation';
 import { getTodayIso, getTomorrowIso } from '@/lib/dateUtils';
-import { isSupabaseConfigured } from '@/lib/supabaseClient';
-import { formatSupabaseError } from '@/services/consultationsService';
 import { Consultation } from '@/types/clinic';
 
 const SAMPLE_CONSULTATIONS: Consultation[] = [
@@ -19,7 +22,7 @@ const SAMPLE_CONSULTATIONS: Consultation[] = [
     doctorName: 'Dra. Carolina Castro',
     date: '2026-11-28',
     time: '09:15',
-    status: 'Confirmada',
+    status: 'Em Andamento',
     type: '1ª Consulta',
     insurance: 'Unimed Premium',
     room: 'Consultório 01',
@@ -38,10 +41,11 @@ const SAMPLE_CONSULTATIONS: Consultation[] = [
     insurance: 'Porto Seguro',
     room: 'Consultório 01',
     unitId: 'unidade-principal',
+    cancelReason: 'Imprevisto do paciente',
   },
 ];
 
-test('validateConsultationInput rejeita campos obrigatórios inválidos', () => {
+test('validateConsultationInput valida campos obrigatórios e motivo de cancelamento', () => {
   assert.throws(
     () =>
       validateConsultationInput({
@@ -70,6 +74,21 @@ test('validateConsultationInput rejeita campos obrigatórios inválidos', () => 
     /telefone válido/i
   );
 
+  assert.throws(
+    () =>
+      validateConsultationInput({
+        patientName: 'Mariana Freitas',
+        phone: '(11) 98214-4402',
+        specialty: 'Cardiologia',
+        doctorName: 'Dra. Carolina Castro',
+        date: '2026-11-28',
+        time: '09:15',
+        status: 'Cancelada',
+        cancelReason: '',
+      }),
+    /motivo do cancelamento/i
+  );
+
   assert.doesNotThrow(() =>
     validateConsultationInput({
       patientName: 'Mariana Freitas',
@@ -78,12 +97,12 @@ test('validateConsultationInput rejeita campos obrigatórios inválidos', () => 
       doctorName: 'Dra. Carolina Castro',
       date: '2026-11-28',
       time: '11:30',
-      status: 'Agendada',
+      status: 'Em Andamento',
     })
   );
 });
 
-test('findDoctorSlotConflict bloqueia horário ocupado para o mesmo médico e data', () => {
+test('findDoctorSlotConflict bloqueia horário Em Andamento, ignora Cancelada e libera edição própria', () => {
   const conflict = findDoctorSlotConflict(SAMPLE_CONSULTATIONS, {
     doctorName: 'Dra. Carolina Castro',
     date: '2026-11-28',
@@ -91,9 +110,8 @@ test('findDoctorSlotConflict bloqueia horário ocupado para o mesmo médico e da
     status: 'Agendada',
   });
   assert.equal(conflict?.id, 'c-1');
-});
+  assert.ok(DUPLICATE_SLOT_ERROR_MESSAGE.includes('médico'));
 
-test('findDoctorSlotConflict ignora consultas Canceladas e permite o próprio horário na edição', () => {
   const cancelledSlot = findDoctorSlotConflict(SAMPLE_CONSULTATIONS, {
     doctorName: 'Dra. Carolina Castro',
     date: '2026-11-28',
@@ -106,19 +124,35 @@ test('findDoctorSlotConflict ignora consultas Canceladas e permite o próprio ho
     doctorName: 'Dra. Carolina Castro',
     date: '2026-11-28',
     time: '09:15',
-    status: 'Confirmada',
+    status: 'Em Andamento',
     excludeId: 'c-1',
   });
   assert.equal(sameSlotOnEdit, null);
 });
 
-test('formatSupabaseError traduz código 23505 e 42P01 corretamente', () => {
-  assert.equal(formatSupabaseError({ code: '23505' }), DUPLICATE_SLOT_ERROR_MESSAGE);
-  assert.match(formatSupabaseError({ code: '42P01' }), /001_create_consultations\.sql/);
+test('ciclo de status bloqueia transições incompatíveis', () => {
+  assert.equal(canStartConsultation('Agendada'), true);
+  assert.equal(canStartConsultation('Confirmada'), true);
+  assert.equal(canStartConsultation('Em Andamento'), false);
+  assert.equal(canStartConsultation('Concluída'), false);
+  assert.equal(canStartConsultation('Cancelada'), false);
+
+  assert.equal(canCompleteConsultation('Confirmada'), true);
+  assert.equal(canCompleteConsultation('Em Andamento'), true);
+  assert.equal(canCompleteConsultation('Cancelada'), false);
+  assert.equal(canCompleteConsultation('Concluída'), false);
+
+  assert.equal(canCancelConsultation('Agendada'), true);
+  assert.equal(canCancelConsultation('Em Andamento'), true);
+  assert.equal(canCancelConsultation('Concluída'), false);
+  assert.equal(canCancelConsultation('Cancelada'), false);
+
+  assert.throws(() => assertConsultationActionAllowed('Cancelada', 'complete'), /cancelada/i);
+  assert.throws(() => assertConsultationActionAllowed('Concluída', 'start'), /concluída/i);
+  assert.deepEqual(getAllowedNextStatuses('Concluída'), ['Concluída']);
 });
 
-test('dateUtils e isSupabaseConfigured funcionam sem erros', () => {
+test('dateUtils gera datas ISO válidas', () => {
   assert.match(getTodayIso(), /^\d{4}-\d{2}-\d{2}$/);
   assert.match(getTomorrowIso(), /^\d{4}-\d{2}-\d{2}$/);
-  assert.equal(typeof isSupabaseConfigured(), 'boolean');
 });

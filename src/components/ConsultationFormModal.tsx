@@ -3,13 +3,15 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { AlertCircle, CalendarCheck2, Check, ChevronDown, Clock, Loader2, X } from 'lucide-react';
 import { SPECIALTIES } from '@/data/mockClinicData';
-import { getTodayIso } from '@/lib/dateUtils';
 import {
   ACTIVE_CONSULTATION_STATUSES,
+  BLUEPRINT_CONSTRAINTS,
   DUPLICATE_SLOT_ERROR_MESSAGE,
-  fetchDoctorOccupiedSlotsFromSupabase,
-  OccupiedSlotInfo,
-} from '@/services/consultationsService';
+  getAllowedNextStatuses,
+} from '@/lib/consultationValidation';
+import { getTodayIso } from '@/lib/dateUtils';
+import { formatFirestoreUiError } from '@/lib/firebase';
+import { fetchDoctorOccupiedSlots, OccupiedSlotInfo } from '@/services/clinicFirestore';
 import {
   ClinicUnitId,
   Consultation,
@@ -21,13 +23,14 @@ import {
 interface ConsultationFormModalProps {
   isOpen: boolean;
   onClose: () => void;
+  userId: string;
   editingConsultation: Consultation | null;
   existingConsultations: Consultation[];
   doctors: Doctor[];
   activeUnitId: ClinicUnitId;
   prefillTime?: string;
   prefillDoctorName?: string;
-  onSave: (payload: Omit<Consultation, 'id'>, existingId?: string) => Promise<void>;
+  onSave: (payload: Omit<Consultation, 'id'>, existing?: Consultation | null) => Promise<void>;
 }
 
 interface FieldErrors {
@@ -38,21 +41,22 @@ interface FieldErrors {
   date?: string;
   time?: string;
   status?: string;
+  cancelReason?: string;
 }
 
 const TIME_SLOTS = ['08:30', '09:15', '10:00', '10:45', '11:30', '14:00', '14:45', '15:30', '16:30'];
 
-const STATUS_OPTIONS: ConsultationStatus[] = [
+const CREATE_STATUS_OPTIONS: ConsultationStatus[] = [
   'Agendada',
   'Confirmada',
-  'Concluída',
-  'Cancelada',
+  'Em Andamento',
 ];
 
 type DialogProps = Omit<ConsultationFormModalProps, 'isOpen'>;
 
 const ConsultationFormDialog: React.FC<DialogProps> = ({
   onClose,
+  userId,
   editingConsultation,
   existingConsultations,
   doctors,
@@ -84,6 +88,11 @@ const ConsultationFormDialog: React.FC<DialogProps> = ({
     return TIME_SLOTS.find((slot) => !occupiedSet.has(slot)) || '14:00';
   })();
 
+  const statusOptions = useMemo(() => {
+    if (!editingConsultation) return CREATE_STATUS_OPTIONS;
+    return getAllowedNextStatuses(editingConsultation.status);
+  }, [editingConsultation]);
+
   const [patientName, setPatientName] = useState(editingConsultation?.patientName || '');
   const [phone, setPhone] = useState(editingConsultation?.phone || '');
   const [specialty, setSpecialty] = useState<string>(
@@ -98,22 +107,23 @@ const ConsultationFormDialog: React.FC<DialogProps> = ({
   const [type, setType] = useState<ConsultationType>(editingConsultation?.type || '1ª Consulta');
   const [insurance, setInsurance] = useState(editingConsultation?.insurance || 'Unimed Premium');
   const [notes, setNotes] = useState(editingConsultation?.notes || '');
+  const [cancelReason, setCancelReason] = useState(editingConsultation?.cancelReason || '');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
 
-  // Live Supabase query for doctor's occupied slots on selected date
   const [remoteOccupiedSlots, setRemoteOccupiedSlots] = useState<OccupiedSlotInfo[]>([]);
   const [checkingSlots, setCheckingSlots] = useState(false);
 
   useEffect(() => {
-    if (!doctorName || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
+    if (!userId || !doctorName || !BLUEPRINT_CONSTRAINTS.DATE_REGEX.test(date)) return;
     let cancelled = false;
 
     const loadSlots = async () => {
       setCheckingSlots(true);
       try {
-        const slots = await fetchDoctorOccupiedSlotsFromSupabase(
+        const slots = await fetchDoctorOccupiedSlots(
+          userId,
           doctorName,
           date,
           editingConsultation?.id
@@ -122,7 +132,7 @@ const ConsultationFormDialog: React.FC<DialogProps> = ({
           setRemoteOccupiedSlots(slots);
         }
       } catch {
-        // Fallback smoothly to in-memory existingConsultations if query fails
+        // Fallback smoothly to real-time in-memory existingConsultations if query fails
       } finally {
         if (!cancelled) {
           setCheckingSlots(false);
@@ -134,9 +144,9 @@ const ConsultationFormDialog: React.FC<DialogProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [doctorName, date, editingConsultation?.id]);
+  }, [userId, doctorName, date, editingConsultation?.id]);
 
-  // Combine live Supabase records and local list for active statuses (ignoring Cancelada and self)
+  // Combine Firestore records and real-time listener list (ignoring Cancelada and self)
   const occupiedSlotsMap = useMemo(() => {
     const map = new Map<string, OccupiedSlotInfo>();
 
@@ -177,7 +187,10 @@ const ConsultationFormDialog: React.FC<DialogProps> = ({
 
   const validateFields = (): FieldErrors => {
     const errs: FieldErrors = {};
-    if (patientName.trim().length < 2) {
+    if (
+      patientName.trim().length < BLUEPRINT_CONSTRAINTS.PATIENT_NAME_MIN ||
+      patientName.trim().length > BLUEPRINT_CONSTRAINTS.PATIENT_NAME_MAX
+    ) {
       errs.patientName = 'Informe o nome completo do paciente (mínimo 2 caracteres).';
     }
     const phoneDigits = phone.replace(/\D/g, '');
@@ -190,14 +203,17 @@ const ConsultationFormDialog: React.FC<DialogProps> = ({
     if (!doctorName.trim()) {
       errs.doctorName = 'Selecione um médico.';
     }
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    if (!BLUEPRINT_CONSTRAINTS.DATE_REGEX.test(date)) {
       errs.date = 'Informe uma data válida.';
     }
-    if (!/^\d{2}:\d{2}$/.test(time)) {
+    if (!BLUEPRINT_CONSTRAINTS.TIME_REGEX.test(time)) {
       errs.time = 'Informe um horário válido.';
     }
-    if (!STATUS_OPTIONS.includes(status)) {
-      errs.status = 'Selecione um status válido.';
+    if (!statusOptions.includes(status)) {
+      errs.status = 'Transição de status inválida.';
+    }
+    if (status === 'Cancelada' && cancelReason.trim().length < BLUEPRINT_CONSTRAINTS.CANCEL_REASON_MIN) {
+      errs.cancelReason = 'Informe o motivo do cancelamento (mínimo 3 caracteres).';
     }
     return errs;
   };
@@ -237,20 +253,13 @@ const ConsultationFormDialog: React.FC<DialogProps> = ({
               : matchedDoctor?.room || 'Consultório 01',
           unitId: editingConsultation?.unitId || activeUnitId,
           notes: notes.trim(),
-          cancelReason:
-            status === 'Cancelada'
-              ? editingConsultation?.cancelReason || 'Cancelada no painel'
-              : '',
+          cancelReason: status === 'Cancelada' ? cancelReason.trim() : '',
         },
-        editingConsultation?.id
+        editingConsultation
       );
       onClose();
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : 'Não foi possível salvar a consulta no Supabase. Tente novamente.'
-      );
+      setError(formatFirestoreUiError(err));
     } finally {
       setSubmitting(false);
     }
@@ -317,6 +326,7 @@ const ConsultationFormDialog: React.FC<DialogProps> = ({
               </label>
               <input
                 type="text"
+                maxLength={BLUEPRINT_CONSTRAINTS.PATIENT_NAME_MAX}
                 value={patientName}
                 onChange={(e) => {
                   setPatientName(e.target.value);
@@ -340,6 +350,7 @@ const ConsultationFormDialog: React.FC<DialogProps> = ({
               <label className="text-xs font-semibold text-on-surface">Telefone *</label>
               <input
                 type="tel"
+                maxLength={BLUEPRINT_CONSTRAINTS.PHONE_MAX}
                 value={phone}
                 onChange={(e) => {
                   setPhone(e.target.value);
@@ -465,7 +476,7 @@ const ConsultationFormDialog: React.FC<DialogProps> = ({
                   }}
                   className="w-full appearance-none bg-surface-container-low text-on-surface text-sm py-2.5 pl-3 pr-8 rounded-lg outline-none cursor-pointer focus:ring-2 focus:ring-primary-container/25"
                 >
-                  {STATUS_OPTIONS.map((st) => (
+                  {statusOptions.map((st) => (
                     <option key={st} value={st}>
                       {st}
                     </option>
@@ -478,6 +489,32 @@ const ConsultationFormDialog: React.FC<DialogProps> = ({
               )}
             </div>
           </div>
+
+          {status === 'Cancelada' && (
+            <div className="flex flex-col gap-1.5">
+              <label className="text-xs font-semibold text-error">Motivo do Cancelamento *</label>
+              <input
+                type="text"
+                maxLength={BLUEPRINT_CONSTRAINTS.CANCEL_REASON_MAX}
+                value={cancelReason}
+                onChange={(e) => {
+                  setCancelReason(e.target.value);
+                  if (fieldErrors.cancelReason) {
+                    setFieldErrors((prev) => ({ ...prev, cancelReason: undefined }));
+                  }
+                }}
+                placeholder="Ex: Solicitação do paciente"
+                className={`w-full px-3 py-2.5 bg-error-container/30 rounded-lg text-sm text-on-surface outline-none focus:ring-2 focus:ring-error/25 ${
+                  fieldErrors.cancelReason ? 'ring-1 ring-error' : ''
+                }`}
+              />
+              {fieldErrors.cancelReason && (
+                <span className="text-[11px] font-medium text-error">
+                  {fieldErrors.cancelReason}
+                </span>
+              )}
+            </div>
+          )}
 
           {/* Quick time slots */}
           <div className="flex flex-col gap-1.5">
@@ -589,6 +626,7 @@ const ConsultationFormDialog: React.FC<DialogProps> = ({
             <label className="text-xs font-semibold text-on-surface">Observações / Queixa</label>
             <input
               type="text"
+              maxLength={BLUEPRINT_CONSTRAINTS.NOTES_MAX}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Ex: Acompanhamento clínico ou solicitação de retorno"
