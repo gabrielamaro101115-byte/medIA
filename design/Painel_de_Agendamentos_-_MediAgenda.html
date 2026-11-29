@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+
+<html lang="pt-BR"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&family=Plus+Jakarta+Sans:wght@100..900&display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={"darkMode":"class","theme":{"extend":{"colors":{"on-primary-container":"#cbe4ff","on-primary-fixed-variant":"#004b74","inverse-on-surface":"#eaf1ff","surface-container":"#e5eeff","on-background":"#0b1c30","on-error-container":"#93000a","on-primary":"#ffffff","on-secondary":"#ffffff","inverse-surface":"#213145","on-secondary-fixed-variant":"#004e5c","primary-fixed":"#cde5ff","error":"#ba1a1a","on-tertiary":"#ffffff","surface-container-high":"#dce9ff","surface-container-low":"#eff4ff","primary-fixed-dim":"#94ccff","on-secondary-fixed":"#001f26","surface-tint":"#006399","tertiary-fixed-dim":"#4edea3","on-tertiary-fixed-variant":"#005236","surface-container-highest":"#d3e4fe","on-error":"#ffffff","primary":"#00507d","outline":"#707881","on-secondary-container":"#006172","on-tertiary-fixed":"#002113","on-surface-variant":"#40474f","outline-variant":"#c0c7d1","surface-variant":"#d3e4fe","secondary-fixed-dim":"#4cd7f6","error-container":"#ffdad6","surface-bright":"#f8f9ff","secondary-fixed":"#acedff","tertiary":"#00573a","on-primary-fixed":"#001d32","on-tertiary-container":"#6dfabc","surface-dim":"#cbdbf5","on-surface":"#0b1c30","tertiary-container":"#00724e","background":"#f8f9ff","secondary":"#00687a","primary-container":"#0369a1","surface-container-lowest":"#ffffff","tertiary-fixed":"#6ffbbe","surface":"#f8f9ff","inverse-primary":"#94ccff","secondary-container":"#57dffe"},"borderRadius":{"DEFAULT":"0.25rem","lg":"0.5rem","xl":"0.75rem","full":"9999px"},"spacing":{"space-xs":"0.25rem","space-xl":"2.5rem","space-sm":"0.5rem","space-md":"1rem","margin":"2rem","gutter":"1.5rem","gutter-sm":"1rem","space-lg":"1.5rem","margin-sm":"1rem"},"fontFamily":{"headline-md":["Plus Jakarta Sans"],"body-lg":["Inter"],"headline-xl-mobile":["Plus Jakarta Sans"],"headline-lg-mobile":["Plus Jakarta Sans"],"label-sm":["Inter"],"headline-lg":["Plus Jakarta Sans"],"label-lg":["Inter"],"body-md":["Inter"],"body-sm":["Inter"],"label-md":["Inter"],"headline-sm":["Plus Jakarta Sans"],"headline-xl":["Plus Jakarta Sans"]},"fontSize":{"headline-md":["22px",{"lineHeight":"28px","fontWeight":"600"}],"body-lg":["16px",{"lineHeight":"24px","fontWeight":"400"}],"headline-xl-mobile":["28px",{"lineHeight":"36px","fontWeight":"700"}],"headline-lg-mobile":["24px",{"lineHeight":"32px","fontWeight":"600"}],"label-sm":["11px",{"lineHeight":"14px","letterSpacing":"0.04em","fontWeight":"600"}],"headline-lg":["30px",{"lineHeight":"38px","fontWeight":"600"}],"label-lg":["14px",{"lineHeight":"20px","fontWeight":"600"}],"body-md":["14px",{"lineHeight":"20px","fontWeight":"400"}],"body-sm":["12px",{"lineHeight":"18px","fontWeight":"400"}],"label-md":["12px",{"lineHeight":"16px","fontWeight":"500"}],"headline-sm":["18px",{"lineHeight":"24px","fontWeight":"600"}],"headline-xl":["36px",{"lineHeight":"44px","fontWeight":"700"}]}}}};</script></head><body class="bg-background font-body-md text-on-surface antialiased"><aside class="fixed left-0 top-0 h-full w-72 bg-surface-container-lowest shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-50 flex flex-col justify-between py-space-md"><div class="flex flex-col"><div class="px-space-md flex items-center justify-between pb-space-md"><div class="flex items-center gap-space-sm"><img alt="MediAgenda Logo" class="h-8 w-auto object-contain" src="https://lh3.googleusercontent.com/aida/ALJJyrAEqvKNspXEYFMUvFthVxk3mlZYyhnNEBwg4rbX3MM8LrUgMkQ7LtaqWvx4lhL0mo6SRrFbEMVdHeAfcB09jnm9y-GEZye3q1gEdISjZCGYHApXODAnjdfXHD9L6JklqQSOgM0pwoCOVkp90o3CWJdE72TwdgZYVvRHb0JHAots7_1DEWSYEF4OjKnHhMrsbQnkxG-mhgdMqWJQhdUO0uvT5swoML2-GyBYDzzoVhE8"/><div class="flex flex-col"><span class="font-headline-sm text-headline-sm text-primary tracking-tight">MediAgenda</span><span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Gestão Clínica</span></div></div></div><div class="px-space-md pb-space-sm"><div class="flex items-center justify-between bg-surface-container-low px-space-sm py-space-xs rounded-lg"><div class="flex items-center gap-space-xs"><span class="w-2 h-2 rounded-full bg-tertiary-container animate-pulse"></span><span class="font-label-sm text-label-sm text-on-surface font-semibold">Clínica Santa Maria</span></div><span class="font-label-sm text-label-sm text-tertiary font-bold bg-surface-container-lowest px-space-xs py-0.5 rounded-full shadow-sm">Aberta</span></div></div><div class="px-space-md my-space-xs"><button class="w-full flex items-center justify-center gap-space-xs bg-primary-container text-on-primary font-label-lg text-label-lg py-2.5 rounded-lg shadow-sm hover:bg-primary transition-colors" type="button"><span class="material-symbols-outlined text-[18px]">add_circle</span><span>Novo Agendamento</span></button></div><div class="px-space-md pt-space-xs"><p class="font-label-sm text-label-sm text-outline uppercase tracking-wider px-space-xs mb-space-xs">Menu Principal</p></div><nav class="flex flex-col gap-1 px-space-sm" data-active-classes="bg-surface-container text-primary font-semibold"><a aria-current="page" class="flex items-center gap-space-sm px-space-sm py-2 rounded-lg transition-colors bg-surface-container text-primary font-semibold" data-path="dashboard" href="#"><span class="material-symbols-outlined text-[20px]">grid_view</span><span>Dashboard</span></a><a class="flex items-center gap-space-sm px-space-sm py-2 rounded-lg text-on-surface-variant font-label-md text-label-md hover:bg-surface-container hover:text-on-surface transition-colors" data-path="agendamentos" href="#"><span class="material-symbols-outlined text-[20px]">calendar_month</span><span>Agendamentos</span></a><a class="flex items-center gap-space-sm px-space-sm py-2 rounded-lg text-on-surface-variant font-label-md text-label-md hover:bg-surface-container hover:text-on-surface transition-colors" data-path="pacientes" href="#"><span class="material-symbols-outlined text-[20px]">patient_list</span><span>Pacientes</span></a><a class="flex items-center gap-space-sm px-space-sm py-2 rounded-lg text-on-surface-variant font-label-md text-label-md hover:bg-surface-container hover:text-on-surface transition-colors" data-path="medicos-e-especialistas" href="#"><span class="material-symbols-outlined text-[20px]">stethoscope</span><span>Médicos & Especialistas</span></a><a class="flex items-center gap-space-sm px-space-sm py-2 rounded-lg text-on-surface-variant font-label-md text-label-md hover:bg-surface-container hover:text-on-surface transition-colors" data-path="prontuarios" href="#"><span class="material-symbols-outlined text-[20px]">clinical_notes</span><span>Prontuários</span></a><a class="flex items-center gap-space-sm px-space-sm py-2 rounded-lg text-on-surface-variant font-label-md text-label-md hover:bg-surface-container hover:text-on-surface transition-colors" data-path="financeiro" href="#"><span class="material-symbols-outlined text-[20px]">payments</span><span>Financeiro</span></a><a class="flex items-center gap-space-sm px-space-sm py-2 rounded-lg text-on-surface-variant font-label-md text-label-md hover:bg-surface-container hover:text-on-surface transition-colors" data-path="configuracoes" href="#"><span class="material-symbols-outlined text-[20px]">settings</span><span>Configurações</span></a></nav></div><div class="px-space-md pt-space-xs"><div class="p-space-sm bg-surface-container-low rounded-lg flex items-center justify-between"><div class="flex items-center gap-space-xs"><span class="material-symbols-outlined text-primary text-[20px]">support_agent</span><div class="flex flex-col"><span class="font-label-sm text-label-sm text-on-surface font-semibold">Suporte Técnico</span><span class="font-body-sm text-body-sm text-on-surface-variant">Ramal 402</span></div></div><button aria-label="Ajuda" class="p-1 text-on-surface-variant hover:text-primary transition-colors"><span class="material-symbols-outlined text-[18px]">help_outline</span></button></div></div></aside><div class="pl-72 flex flex-col min-h-screen"><header class="fixed top-0 left-72 right-0 h-16 bg-surface-container-lowest/90 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-40 flex items-center justify-between px-space-lg"><div class="flex items-center gap-space-md flex-1 max-w-xl"><div class="relative w-full"><span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-[18px]">search</span><input class="w-full pl-9 pr-space-md py-2 bg-surface-container-low rounded-lg text-on-surface placeholder:text-outline font-body-sm text-body-sm outline-none focus:ring-1 focus:ring-primary-container transition-all" placeholder="Buscar paciente por nome, CPF ou consulta..." type="text"/></div></div><div class="flex items-center gap-space-md"><div class="hidden lg:flex items-center gap-space-xs bg-surface-container-low px-space-sm py-1.5 rounded-lg text-on-surface-variant font-label-md text-label-md"><span class="material-symbols-outlined text-[18px] text-primary">calendar_today</span><span>Hoje, 24 de Outubro</span></div><div class="relative"><select aria-label="Seletor de Unidade" class="appearance-none bg-surface-container-low text-on-surface font-label-md text-label-md py-1.5 pl-3 pr-8 rounded-lg outline-none cursor-pointer hover:bg-surface-container transition-colors"><option value="unidade-principal">Unidade Jardins - Bloco A</option><option value="unidade-centro">Unidade Centro Médico</option><option value="unidade-sul">Unidade Zona Sul</option></select><span class="material-symbols-outlined absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none text-outline text-[18px]">expand_more</span></div><button aria-label="Notificações" class="relative p-2 rounded-full text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors"><span class="material-symbols-outlined text-[22px]">notifications</span><span class="absolute top-1.5 right-1.5 w-2.5 h-2.5 bg-error rounded-full ring-2 ring-surface-container-lowest"></span></button><div class="flex items-center gap-space-sm pl-space-xs"><img alt="Profile" class="w-8 h-8 rounded-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBBGvUIuowAXRewMBopPOViQqXpHUDIm509IyV-5ZkL2DESTCJWEbmA7LNKOo_NW4vqaUN3a0sDahGn_uQi4CQZK_7KE1jXxK-U4BZoCFdSsS4YAGnGq9KIuWWCY6tCFgnBnZTSBiK4P3ABSVHRPXer4g9KdyrsozEqa8tWKAiRQGYRiQTYH4yI7KWdjqDgE0xbq3W4Bell5Pj8IWpn8824cK8cVAiiqOPbHIv8LBU"/><div class="flex flex-col text-left"><span class="font-label-lg text-label-lg text-on-surface leading-tight">Dra. Carolina Castro</span><div class="flex items-center gap-1.5"><span class="font-label-sm text-label-sm text-primary font-semibold">CRM 52.8941-0</span><span class="text-outline text-xs">•</span><span class="font-label-sm text-label-sm text-on-surface-variant">Cardiologista / Gestora</span></div></div></div></div></header><main class="w-full pt-16 flex-1 px-space-lg pb-space-lg bg-background"><div class="flex flex-col w-full gap-space-lg pb-12">
+<!-- Top Banner & Quick Controls -->
+<div class="flex flex-col lg:flex-row lg:items-center justify-between gap-space-md pt-2">
+<div>
+<div class="flex items-center gap-2 mb-1">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-surface-container-high text-primary font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-primary animate-pulse"></span>
+          Central em Tempo Real
+        </span>
+<span class="text-outline text-xs">•</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Sincronizado com WhatsApp Bot</span>
+</div>
+<h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">Painel de Agendamentos</h1>
+<p class="font-body-md text-body-md text-on-surface-variant">
+        Bem-vinda, <strong class="text-on-surface font-semibold">Dra. Carolina Castro</strong>. Você tem <span class="text-primary font-semibold">42 atendimentos</span> previstos para a unidade hoje.
+      </p>
+</div>
+<!-- Right Quick Actions -->
+<div class="flex flex-wrap items-center gap-space-sm">
+<!-- Date range pills -->
+<div class="inline-flex p-1 bg-surface-container-low rounded-xl shadow-sm">
+<button class="px-3 py-1.5 rounded-lg bg-surface-container-lowest text-primary font-label-md text-label-md shadow-sm transition-all" type="button">Hoje</button>
+<button class="px-3 py-1.5 rounded-lg text-on-surface-variant hover:text-on-surface font-label-md text-label-md transition-all" type="button">Amanhã</button>
+<button class="px-3 py-1.5 rounded-lg text-on-surface-variant hover:text-on-surface font-label-md text-label-md transition-all" type="button">Esta Semana</button>
+<button class="px-3 py-1.5 rounded-lg text-on-surface-variant hover:text-on-surface font-label-md text-label-md transition-all" type="button">Mês</button>
+</div>
+<!-- Export Button -->
+<button class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-surface-container-low hover:bg-surface-container text-on-surface font-label-md text-label-md transition-colors shadow-sm" type="button">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant">file_download</span>
+<span>Exportar</span>
+</button>
+<!-- Primary Action CTA -->
+<button class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary-container hover:bg-primary text-on-primary font-label-lg text-label-lg transition-all shadow-md hover:shadow-lg active:scale-95" onclick="document.getElementById('modal-novo-agendamento').classList.remove('hidden')" type="button">
+<span class="material-symbols-outlined text-[20px]">add_circle</span>
+<span>Novo Agendamento</span>
+</button>
+</div>
+</div>
+<!-- 4 Summary KPI Cards with Subtle Depth -->
+<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-space-md">
+<!-- Card 1: Consultas Hoje -->
+<div class="relative overflow-hidden bg-surface-container-lowest p-space-md rounded-xl shadow-sm hover:shadow-md transition-all group">
+<div class="absolute -right-4 -bottom-4 w-24 h-24 bg-primary/5 rounded-full blur-xl group-hover:scale-120 transition-all pointer-events-none"></div>
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-on-surface-variant font-medium">Consultas Previstas</span>
+<div class="w-9 h-9 rounded-lg bg-surface-container-high text-primary flex items-center justify-center">
+<span class="material-symbols-outlined text-[20px]">calendar_clock</span>
+</div>
+</div>
+<div class="mt-3 flex items-baseline gap-2">
+<span class="font-headline-xl text-headline-xl text-on-surface font-bold tracking-tight">42</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">pacientes</span>
+</div>
+<div class="mt-3 flex items-center gap-1.5 font-label-sm text-label-sm text-tertiary">
+<span class="material-symbols-outlined text-[16px]">trending_up</span>
+<span class="font-semibold">+12%</span>
+<span class="text-on-surface-variant font-normal">comparado a ontem</span>
+</div>
+</div>
+<!-- Card 2: Confirmadas -->
+<div class="relative overflow-hidden bg-surface-container-lowest p-space-md rounded-xl shadow-sm hover:shadow-md transition-all group">
+<div class="absolute -right-4 -bottom-4 w-24 h-24 bg-tertiary/5 rounded-full blur-xl group-hover:scale-120 transition-all pointer-events-none"></div>
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-on-surface-variant font-medium">Confirmadas</span>
+<div class="w-9 h-9 rounded-lg bg-surface-container-high text-tertiary flex items-center justify-center">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+</div>
+</div>
+<div class="mt-3 flex items-baseline justify-between">
+<div class="flex items-baseline gap-2">
+<span class="font-headline-xl text-headline-xl text-tertiary font-bold tracking-tight">28</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">de 42 (67%)</span>
+</div>
+</div>
+<div class="mt-3 flex items-center gap-1.5 font-label-sm text-label-sm text-tertiary">
+<span class="w-2 h-2 rounded-full bg-tertiary"></span>
+<span class="text-on-surface-variant font-normal">WhatsApp & SMS Validados</span>
+</div>
+</div>
+<!-- Card 3: Aguardando Confirmação -->
+<div class="relative overflow-hidden bg-surface-container-lowest p-space-md rounded-xl shadow-sm hover:shadow-md transition-all group">
+<div class="absolute -right-4 -bottom-4 w-24 h-24 bg-secondary/5 rounded-full blur-xl group-hover:scale-120 transition-all pointer-events-none"></div>
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-on-surface-variant font-medium">Aguardando Resposta</span>
+<div class="w-9 h-9 rounded-lg bg-surface-container text-secondary flex items-center justify-center">
+<span class="material-symbols-outlined text-[20px]">schedule</span>
+</div>
+</div>
+<div class="mt-3 flex items-baseline gap-2">
+<span class="font-headline-xl text-headline-xl text-on-surface font-bold tracking-tight">9</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">pacientes (21%)</span>
+</div>
+<div class="mt-3 flex items-center justify-between font-label-sm text-label-sm">
+<span class="text-secondary font-medium flex items-center gap-1">
+<span class="material-symbols-outlined text-[15px]">send</span> 3 lembretes enviados
+        </span>
+<button class="text-primary hover:underline font-semibold text-xs" type="button">Reenviar</button>
+</div>
+</div>
+<!-- Card 4: Canceladas & Reagendadas -->
+<div class="relative overflow-hidden bg-surface-container-lowest p-space-md rounded-xl shadow-sm hover:shadow-md transition-all group">
+<div class="absolute -right-4 -bottom-4 w-24 h-24 bg-error/5 rounded-full blur-xl group-hover:scale-120 transition-all pointer-events-none"></div>
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-on-surface-variant font-medium">Canceladas / Vagas</span>
+<div class="w-9 h-9 rounded-lg bg-error-container text-error flex items-center justify-center">
+<span class="material-symbols-outlined text-[20px]">cancel</span>
+</div>
+</div>
+<div class="mt-3 flex items-baseline gap-2">
+<span class="font-headline-xl text-headline-xl text-error font-bold tracking-tight">5</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">cancelamentos (12%)</span>
+</div>
+<div class="mt-3 flex items-center justify-between font-label-sm text-label-sm">
+<span class="text-on-surface-variant">Taxa sob controle</span>
+<button class="text-primary font-medium hover:underline text-xs" type="button">Ver motivos</button>
+</div>
+</div>
+</div>
+<!-- Main Content Layout: 9-Cols Agenda + 3-Cols Support & Doctors Panel -->
+<div class="grid grid-cols-1 xl:grid-cols-12 gap-space-lg items-start">
+<!-- Left 8/9 Columns: Filter bar + Data Table -->
+<div class="xl:col-span-9 flex flex-col gap-space-md">
+<!-- Dynamic Filter Bar Container -->
+<div class="bg-surface-container-lowest p-space-md rounded-xl shadow-sm flex flex-col gap-space-md">
+<!-- Search & Filter Selectors -->
+<div class="grid grid-cols-1 md:grid-cols-12 gap-space-sm items-center">
+<!-- Live search input -->
+<div class="md:col-span-5 relative">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-[18px]">search</span>
+<input class="w-full pl-9 pr-3 py-2 bg-surface-container-low rounded-lg text-on-surface placeholder:text-outline font-body-sm text-body-sm outline-none focus:bg-surface-container transition-colors" id="filtro-busca" placeholder="Buscar por paciente, CPF, prontuário..." type="text"/>
+</div>
+<!-- Specialty Dropdown -->
+<div class="md:col-span-4 relative">
+<select aria-label="Especialidade" class="w-full appearance-none bg-surface-container-low text-on-surface font-body-sm text-body-sm py-2 pl-3 pr-8 rounded-lg outline-none cursor-pointer hover:bg-surface-container transition-colors">
+<option value="todas">Todas as Especialidades</option>
+<option value="cardiologia">Cardiologia (14)</option>
+<option value="dermatologia">Dermatologia (8)</option>
+<option value="pediatria">Pediatria (6)</option>
+<option value="ortopedia">Ortopedia (7)</option>
+<option value="clinica-geral">Clínica Geral (7)</option>
+</select>
+<span class="material-symbols-outlined absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-outline text-[18px]">expand_more</span>
+</div>
+<!-- Doctor Filter -->
+<div class="md:col-span-3 relative">
+<select aria-label="Médico Responsável" class="w-full appearance-none bg-surface-container-low text-on-surface font-body-sm text-body-sm py-2 pl-3 pr-8 rounded-lg outline-none cursor-pointer hover:bg-surface-container transition-colors">
+<option value="todos">Todos os Médicos</option>
+<option value="carolina">Dra. Carolina Castro</option>
+<option value="marcelo">Dr. Marcelo Reis</option>
+<option value="juliana">Dra. Juliana Mendes</option>
+<option value="lucas">Dr. Lucas Prado</option>
+</select>
+<span class="material-symbols-outlined absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-outline text-[18px]">expand_more</span>
+</div>
+</div>
+<!-- Status Filter Pills & View Switcher -->
+<div class="flex flex-wrap items-center justify-between gap-space-sm pt-2">
+<!-- Pills -->
+<div class="flex flex-wrap items-center gap-1.5" id="status-pills">
+<button class="px-3 py-1 rounded-full bg-primary-container text-on-primary font-label-sm text-label-sm shadow-sm" type="button">Todos (42)</button>
+<button class="px-3 py-1 rounded-full bg-surface-container-low text-on-surface-variant hover:text-on-surface font-label-sm text-label-sm transition-colors" type="button">Confirmados (28)</button>
+<button class="px-3 py-1 rounded-full bg-surface-container-low text-on-surface-variant hover:text-on-surface font-label-sm text-label-sm transition-colors" type="button">Em Atendimento (2)</button>
+<button class="px-3 py-1 rounded-full bg-surface-container-low text-on-surface-variant hover:text-on-surface font-label-sm text-label-sm transition-colors" type="button">Aguardando (9)</button>
+<button class="px-3 py-1 rounded-full bg-surface-container-low text-on-surface-variant hover:text-on-surface font-label-sm text-label-sm transition-colors" type="button">Cancelados (5)</button>
+</div>
+<!-- Mode Toggle -->
+<div class="flex items-center gap-1 bg-surface-container-low p-1 rounded-lg">
+<button class="p-1 rounded bg-surface-container-lowest text-primary shadow-sm" title="Exibição em Tabela Detalhada" type="button">
+<span class="material-symbols-outlined text-[18px]">format_list_bulleted</span>
+</button>
+<button class="p-1 rounded text-on-surface-variant hover:text-on-surface" title="Exibição em Grade / Calendário" type="button">
+<span class="material-symbols-outlined text-[18px]">calendar_view_week</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Schedule Table Card -->
+<div class="bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden flex flex-col">
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-surface-container-low/60 text-on-surface-variant font-label-sm text-label-sm uppercase tracking-wider">
+<th class="py-3 px-space-md font-semibold">Horário & Tipo</th>
+<th class="py-3 px-space-md font-semibold">Paciente</th>
+<th class="py-3 px-space-md font-semibold">Especialista</th>
+<th class="py-3 px-space-md font-semibold">Convênio</th>
+<th class="py-3 px-space-md font-semibold">Status</th>
+<th class="py-3 px-space-md font-semibold text-right">Ações</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-surface-container-low font-body-sm text-body-sm">
+<!-- Item 1: Em Atendimento (Active highlighted) -->
+<tr class="hover:bg-surface-container-low/50 transition-colors bg-surface-container-high/20">
+<td class="py-3.5 px-space-md">
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm text-primary font-bold">08:30</span>
+<span class="inline-flex items-center w-fit px-2 py-0.5 mt-0.5 rounded bg-surface-container text-primary font-label-sm text-label-sm font-semibold">Retorno</span>
+</div>
+</td>
+<td class="py-3.5 px-space-md">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-full bg-primary-fixed text-on-primary-fixed-variant flex items-center justify-center font-bold text-sm shrink-0">
+                      RA
+                    </div>
+<div class="flex flex-col min-w-0">
+<span class="font-label-lg text-label-lg text-on-surface font-semibold truncate">Roberto Albuquerque Silveira</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">54 anos • Masc • (11) 98214-4402</span>
+</div>
+</div>
+</td>
+<td class="py-3.5 px-space-md">
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface font-semibold">Dra. Carolina Castro</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Cardiologia • Consultório 01</span>
+</div>
+</td>
+<td class="py-3.5 px-space-md">
+<span class="inline-flex px-2 py-1 rounded-md bg-surface-container-low text-on-surface font-label-md text-label-md font-medium">
+                    Unimed Premium
+                  </span>
+</td>
+<td class="py-3.5 px-space-md">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container text-primary font-label-sm text-label-sm font-bold">
+<span class="w-2 h-2 rounded-full bg-primary animate-ping"></span>
+                    Em Consulta
+                  </span>
+</td>
+<td class="py-3.5 px-space-md text-right">
+<div class="inline-flex items-center gap-1">
+<button class="p-1.5 rounded-lg bg-primary-container text-on-primary hover:bg-primary transition-colors text-xs font-semibold px-2.5 py-1 flex items-center gap-1" title="Acessar Prontuário" type="button">
+<span class="material-symbols-outlined text-[16px]">clinical_notes</span>
+<span>Prontuário</span>
+</button>
+<button class="p-1.5 rounded-lg hover:bg-surface-container text-on-surface-variant" title="Mais Opções" type="button">
+<span class="material-symbols-outlined text-[18px]">more_vert</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Item 2: Confirmado -->
+<tr class="hover:bg-surface-container-low/50 transition-colors">
+<td class="py-3.5 px-space-md">
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm text-on-surface font-bold">09:15</span>
+<span class="inline-flex items-center w-fit px-2 py-0.5 mt-0.5 rounded bg-surface-container-low text-on-surface font-label-sm text-label-sm font-medium">1ª Consulta</span>
+</div>
+</td>
+<td class="py-3.5 px-space-md">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-full bg-secondary-fixed text-on-secondary-fixed-variant flex items-center justify-center font-bold text-sm shrink-0">
+                      MV
+                    </div>
+<div class="flex flex-col min-w-0">
+<span class="font-label-lg text-label-lg text-on-surface font-semibold truncate">Mariana Vasconcelos de Freitas</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">32 anos • Fem • (11) 97120-0091</span>
+</div>
+</div>
+</td>
+<td class="py-3.5 px-space-md">
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface font-semibold">Dra. Carolina Castro</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Cardiologia • Consultório 01</span>
+</div>
+</td>
+<td class="py-3.5 px-space-md">
+<span class="inline-flex px-2 py-1 rounded-md bg-surface-container-low text-on-surface font-label-md text-label-md font-medium">
+                    Bradesco Saúde Top
+                  </span>
+</td>
+<td class="py-3.5 px-space-md">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container-high text-tertiary font-label-sm text-label-sm font-semibold">
+<span class="w-2 h-2 rounded-full bg-tertiary"></span>
+                    Confirmado (WhatsApp)
+                  </span>
+</td>
+<td class="py-3.5 px-space-md text-right">
+<div class="inline-flex items-center gap-1">
+<button class="p-1.5 rounded-lg bg-surface-container-low hover:bg-surface-container text-primary transition-colors text-xs font-semibold px-2.5 py-1 flex items-center gap-1" title="Chamar Paciente" type="button">
+<span class="material-symbols-outlined text-[16px]">campaign</span>
+<span>Chamar</span>
+</button>
+<button class="p-1.5 rounded-lg hover:bg-surface-container text-on-surface-variant" title="Mais Opções" type="button">
+<span class="material-symbols-outlined text-[18px]">more_vert</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Item 3: Confirmado com exame -->
+<tr class="hover:bg-surface-container-low/50 transition-colors">
+<td class="py-3.5 px-space-md">
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm text-on-surface font-bold">10:00</span>
+<span class="inline-flex items-center w-fit px-2 py-0.5 mt-0.5 rounded bg-surface-container-low text-on-surface font-label-sm text-label-sm font-medium">Exame ECG</span>
+</div>
+</td>
+<td class="py-3.5 px-space-md">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-full bg-tertiary-fixed text-on-tertiary-fixed-variant flex items-center justify-center font-bold text-sm shrink-0">
+                      CD
+                    </div>
+<div class="flex flex-col min-w-0">
+<span class="font-label-lg text-label-lg text-on-surface font-semibold truncate">Camila Duarte Peixoto</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">41 anos • Fem • (11) 99843-1288</span>
+</div>
+</div>
+</td>
+<td class="py-3.5 px-space-md">
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface font-semibold">Dr. Marcelo Reis</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Eletrocardiograma • Sala 03</span>
+</div>
+</td>
+<td class="py-3.5 px-space-md">
+<span class="inline-flex px-2 py-1 rounded-md bg-surface-container-low text-on-surface font-label-md text-label-md font-medium">
+                    SulAmérica Especial
+                  </span>
+</td>
+<td class="py-3.5 px-space-md">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container-high text-tertiary font-label-sm text-label-sm font-semibold">
+<span class="w-2 h-2 rounded-full bg-tertiary"></span>
+                    Confirmado
+                  </span>
+</td>
+<td class="py-3.5 px-space-md text-right">
+<div class="inline-flex items-center gap-1">
+<button class="p-1.5 rounded-lg bg-surface-container-low hover:bg-surface-container text-primary transition-colors text-xs font-semibold px-2.5 py-1 flex items-center gap-1" type="button">
+<span class="material-symbols-outlined text-[16px]">campaign</span>
+<span>Chamar</span>
+</button>
+<button class="p-1.5 rounded-lg hover:bg-surface-container text-on-surface-variant" type="button">
+<span class="material-symbols-outlined text-[18px]">more_vert</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Item 4: Aguardando Resposta (Pendente) -->
+<tr class="hover:bg-surface-container-low/50 transition-colors">
+<td class="py-3.5 px-space-md">
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm text-on-surface font-bold">10:45</span>
+<span class="inline-flex items-center w-fit px-2 py-0.5 mt-0.5 rounded bg-surface-container-low text-on-surface font-label-sm text-label-sm font-medium">Retorno</span>
+</div>
+</td>
+<td class="py-3.5 px-space-md">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-full bg-surface-container-high text-primary flex items-center justify-center font-bold text-sm shrink-0">
+                      TF
+                    </div>
+<div class="flex flex-col min-w-0">
+<span class="font-label-lg text-label-lg text-on-surface font-semibold truncate">Thiago Fonseca Mendes</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">29 anos • Masc • (11) 96352-8741</span>
+</div>
+</div>
+</td>
+<td class="py-3.5 px-space-md">
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface font-semibold">Dra. Juliana Mendes</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Dermatologia • Consultório 04</span>
+</div>
+</td>
+<td class="py-3.5 px-space-md">
+<span class="inline-flex px-2 py-1 rounded-md bg-surface-container-low text-on-surface font-label-md text-label-md font-medium">
+                    Particular (Pix)
+                  </span>
+</td>
+<td class="py-3.5 px-space-md">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container text-secondary font-label-sm text-label-sm font-semibold">
+<span class="w-2 h-2 rounded-full bg-secondary"></span>
+                    Pendente Lembrete
+                  </span>
+</td>
+<td class="py-3.5 px-space-md text-right">
+<div class="inline-flex items-center gap-1">
+<button class="p-1.5 rounded-lg bg-surface-container-low hover:bg-surface-container text-secondary transition-colors text-xs font-semibold px-2 py-1 flex items-center gap-1" title="Disparar WhatsApp" type="button">
+<span class="material-symbols-outlined text-[16px]">chat</span>
+<span>Notificar</span>
+</button>
+<button class="p-1.5 rounded-lg hover:bg-surface-container text-on-surface-variant" type="button">
+<span class="material-symbols-outlined text-[18px]">more_vert</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Item 5: Telemedicina / Encaixe -->
+<tr class="hover:bg-surface-container-low/50 transition-colors">
+<td class="py-3.5 px-space-md">
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm text-on-surface font-bold">11:30</span>
+<span class="inline-flex items-center gap-1 w-fit px-2 py-0.5 mt-0.5 rounded bg-surface-container text-primary font-label-sm text-label-sm font-semibold">
+<span class="material-symbols-outlined text-[13px]">videocam</span> Telemedicina
+                    </span>
+</div>
+</td>
+<td class="py-3.5 px-space-md">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-full bg-primary-fixed-dim text-on-primary-fixed flex items-center justify-center font-bold text-sm shrink-0">
+                      AS
+                    </div>
+<div class="flex flex-col min-w-0">
+<span class="font-label-lg text-label-lg text-on-surface font-semibold truncate">Anelise Silveira Costa</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">38 anos • Fem • (19) 98112-9011</span>
+</div>
+</div>
+</td>
+<td class="py-3.5 px-space-md">
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface font-semibold">Dra. Carolina Castro</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Cardiologia • Sala Virtual 02</span>
+</div>
+</td>
+<td class="py-3.5 px-space-md">
+<span class="inline-flex px-2 py-1 rounded-md bg-surface-container-low text-on-surface font-label-md text-label-md font-medium">
+                    Omint Saúde
+                  </span>
+</td>
+<td class="py-3.5 px-space-md">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container-high text-tertiary font-label-sm text-label-sm font-semibold">
+<span class="w-2 h-2 rounded-full bg-tertiary"></span>
+                    Link Enviado
+                  </span>
+</td>
+<td class="py-3.5 px-space-md text-right">
+<div class="inline-flex items-center gap-1">
+<button class="p-1.5 rounded-lg bg-primary-container text-on-primary hover:bg-primary transition-colors text-xs font-semibold px-2.5 py-1 flex items-center gap-1" title="Entrar na Sala Virtual" type="button">
+<span class="material-symbols-outlined text-[16px]">video_call</span>
+<span>Conectar</span>
+</button>
+<button class="p-1.5 rounded-lg hover:bg-surface-container text-on-surface-variant" type="button">
+<span class="material-symbols-outlined text-[18px]">more_vert</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Item 6: Cancelado -->
+<tr class="hover:bg-surface-container-low/50 transition-colors opacity-75">
+<td class="py-3.5 px-space-md">
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm text-outline font-bold line-through">13:15</span>
+<span class="inline-flex items-center w-fit px-2 py-0.5 mt-0.5 rounded bg-surface-container-low text-outline font-label-sm text-label-sm">Encaixe</span>
+</div>
+</td>
+<td class="py-3.5 px-space-md">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-full bg-surface-container-low text-outline flex items-center justify-center font-bold text-sm shrink-0">
+                      GA
+                    </div>
+<div class="flex flex-col min-w-0">
+<span class="font-label-lg text-label-lg text-outline font-semibold truncate line-through">Gabriel Antunes Lima</span>
+<span class="font-body-sm text-body-sm text-outline">Cancelou via WhatsApp às 07:40</span>
+</div>
+</div>
+</td>
+<td class="py-3.5 px-space-md">
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-outline font-medium">Dr. Lucas Prado</span>
+<span class="font-label-sm text-label-sm text-outline">Ortopedia</span>
+</div>
+</td>
+<td class="py-3.5 px-space-md">
+<span class="inline-flex px-2 py-1 rounded-md bg-surface-container-low text-outline font-label-md text-label-md">
+                    Porto Seguro
+                  </span>
+</td>
+<td class="py-3.5 px-space-md">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-error-container text-error font-label-sm text-label-sm font-semibold">
+<span class="w-2 h-2 rounded-full bg-error"></span>
+                    Desmarcada (Horário Livre)
+                  </span>
+</td>
+<td class="py-3.5 px-space-md text-right">
+<div class="inline-flex items-center gap-1">
+<button class="p-1.5 rounded-lg bg-surface-container-low hover:bg-surface-container text-primary transition-colors text-xs font-semibold px-2 py-1 flex items-center gap-1" title="Oferecer vaga da lista de espera" type="button">
+<span class="material-symbols-outlined text-[16px]">person_add</span>
+<span>Encaixar Fila</span>
+</button>
+<button class="p-1.5 rounded-lg hover:bg-surface-container text-on-surface-variant" type="button">
+<span class="material-symbols-outlined text-[18px]">more_vert</span>
+</button>
+</div>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Pagination and Record Counter -->
+<div class="px-space-md py-3 bg-surface-container-low/40 flex flex-col sm:flex-row items-center justify-between gap-2 border-t border-surface-container-low">
+<span class="font-body-sm text-body-sm text-on-surface-variant">
+            Mostrando <strong class="text-on-surface">1 - 6</strong> de <strong class="text-on-surface">42</strong> consultas agendadas
+          </span>
+<div class="flex items-center gap-1">
+<button class="px-2.5 py-1 rounded-md bg-surface-container-low text-outline font-label-sm text-label-sm cursor-not-allowed" type="button">Anterior</button>
+<button class="w-7 h-7 rounded-md bg-primary-container text-on-primary font-label-sm text-label-sm font-semibold" type="button">1</button>
+<button class="w-7 h-7 rounded-md bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container font-label-sm text-label-sm" type="button">2</button>
+<button class="w-7 h-7 rounded-md bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container font-label-sm text-label-sm" type="button">3</button>
+<button class="px-2.5 py-1 rounded-md bg-surface-container-low hover:bg-surface-container text-on-surface font-label-sm text-label-sm transition-colors" type="button">Próxima</button>
+</div>
+</div>
+</div>
+</div>
+<!-- Right 3-Cols: Supportive Real-time Clinic Widgets -->
+<div class="xl:col-span-3 flex flex-col gap-space-md">
+<!-- Clinic Occupancy Meter -->
+<div class="bg-surface-container-lowest p-space-md rounded-xl shadow-sm flex flex-col gap-3">
+<div class="flex items-center justify-between">
+<span class="font-label-lg text-label-lg text-on-surface font-semibold">Ocupação da Clínica</span>
+<span class="inline-flex px-2 py-0.5 rounded-full bg-surface-container-high text-primary font-label-sm text-label-sm font-bold">82%</span>
+</div>
+<!-- Progress Bar Indicator -->
+<div class="w-full bg-surface-container-low h-2.5 rounded-full overflow-hidden">
+<div class="bg-primary-container h-full rounded-full transition-all" style="width: 82%"></div>
+</div>
+<div class="grid grid-cols-2 gap-2 pt-1 font-body-sm text-body-sm">
+<div class="p-2 rounded-lg bg-surface-container-low flex flex-col">
+<span class="text-on-surface-variant font-label-sm text-label-sm">Consultórios</span>
+<span class="font-headline-sm text-headline-sm text-on-surface font-bold">7 / 8</span>
+<span class="text-xs text-tertiary">Em operação</span>
+</div>
+<div class="p-2 rounded-lg bg-surface-container-low flex flex-col">
+<span class="text-on-surface-variant font-label-sm text-label-sm">Espera Média</span>
+<span class="font-headline-sm text-headline-sm text-on-surface font-bold">11 min</span>
+<span class="text-xs text-tertiary">Dentro da meta</span>
+</div>
+</div>
+</div>
+<!-- Doctors on Duty Today Widget -->
+<div class="bg-surface-container-lowest p-space-md rounded-xl shadow-sm flex flex-col gap-space-sm">
+<div class="flex items-center justify-between pb-1">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[18px] text-primary">stethoscope</span>
+<span class="font-label-lg text-label-lg text-on-surface font-semibold">Corpo Clínico Ativo</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant">4 Médicos</span>
+</div>
+<!-- Doctor 1 -->
+<div class="p-2.5 rounded-lg bg-surface-container-low/50 hover:bg-surface-container-low transition-colors flex items-center justify-between">
+<div class="flex items-center gap-2.5">
+<div class="relative">
+<img class="w-9 h-9 rounded-full object-cover" data-alt="Professional female cardiologist doctor with stethoscope smiling in modern clinical setting with soft natural morning light" src="https://lh3.googleusercontent.com/aida-public/AB6AXuARrajRhSwU9u0phWjwpv1Pd4fj6nxrKiEt-a4DyC5EEFFyB5wS6QmiNAS3tWtFhcfv469uWclI_ozKDTWrpV37LA2iLohuyQhPde7bGadisPxKhBhDp9_e9CA71MRNScJbgmCGKG-MfznRCgwc42YoedaUUWG9ws_YzHFQAeqSRcFYy0tK6xx0YxVcfeIagCQINdxp9PRijmHgXI3R50nowBrKSvqPSQb5Su4-k_Q"/>
+<span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-primary ring-2 ring-surface-container-lowest"></span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface font-semibold">Dra. Carolina Castro</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Cardiologia • C-01</span>
+</div>
+</div>
+<span class="px-2 py-0.5 rounded bg-surface-container text-primary font-label-sm text-label-sm font-semibold">Em consulta</span>
+</div>
+<!-- Doctor 2 -->
+<div class="p-2.5 rounded-lg bg-surface-container-low/50 hover:bg-surface-container-low transition-colors flex items-center justify-between">
+<div class="flex items-center gap-2.5">
+<div class="relative">
+<img class="w-9 h-9 rounded-full object-cover" data-alt="Portrait of senior male physician in white medical coat with clean clinic background and gentle lighting" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDA1OXTYtIwVefDt39h6ZLf5A6oU1XVAGBTh255Efu5jR5v77GfqQP34GSoRvODcLLaV8bBb_JESMnrvMAwzsmujtgzJLp93oaYqCt6ENTZP7iXqFR3uRTLiMFsx-32Uo-jYaNUAxHYlekq9eFBXz7sJ339BSOoVsLKErdettseyy8XQRAixIUCTpWqhLwj8Eh2J3LcnSFQk6nrRCFXsFcFRbPkQaBuFjQDAMuZRLc"/>
+<span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-tertiary ring-2 ring-surface-container-lowest"></span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface font-semibold">Dr. Marcelo Reis</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Cardiologia • C-03</span>
+</div>
+</div>
+<span class="px-2 py-0.5 rounded bg-surface-container-high text-tertiary font-label-sm text-label-sm font-semibold">Disponível</span>
+</div>
+<!-- Doctor 3 -->
+<div class="p-2.5 rounded-lg bg-surface-container-low/50 hover:bg-surface-container-low transition-colors flex items-center justify-between">
+<div class="flex items-center gap-2.5">
+<div class="relative">
+<img class="w-9 h-9 rounded-full object-cover" data-alt="Portrait of young female dermatologist physician with friendly smile in medical uniform" src="https://lh3.googleusercontent.com/aida-public/AB6AXuB7QdJZSqfynECv5H672dDuPA8ecKrWLSMpCWqoRjF_TAGiitnmwXBREf27rxepv5-WYvrRwXTTfTMznLFWxqfDuob0Vb_WCBmkHcRxa6tnwEjk8rV2IViGDdZ9kxSp2weB99fDSSYidEp2YEnuTnQKe7Gk1zV_cBYgZ16228uHtRpX3SW6F3d2N6_PfnDXaCy3tPMGF0xXO7muGqck1YKpWaXMx-y0iHcFnXLDjzo"/>
+<span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-primary ring-2 ring-surface-container-lowest"></span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface font-semibold">Dra. Juliana Mendes</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Dermatologia • C-04</span>
+</div>
+</div>
+<span class="px-2 py-0.5 rounded bg-surface-container text-primary font-label-sm text-label-sm font-semibold">Em consulta</span>
+</div>
+<!-- Doctor 4 -->
+<div class="p-2.5 rounded-lg bg-surface-container-low/50 hover:bg-surface-container-low transition-colors flex items-center justify-between">
+<div class="flex items-center gap-2.5">
+<div class="relative">
+<img class="w-9 h-9 rounded-full object-cover" data-alt="Experienced male orthopedic surgeon in clean hospital consultation room looking professional" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDnPCpyuM_lpjctoky2w6AwgmGseYLVG5nAe6_mc-d4TqNoPw14TurNNeZnYUD98YZu8RuSiDtjBc3XK4OQiWzKgNCq8gPoTdGZqNuPdVD664oQdRtg5D0qyPxvqYl2h8KBTgu2hoq-8Wa-3i32OyX2Bu5EwxUDMDEI3erYmAc-P8JM3SpQU9BtPvi2QmNO3HByOfccICVDsDGs80QH9Ffp-AxsU3E5IE3kDmJ-bHA"/>
+<span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-secondary ring-2 ring-surface-container-lowest"></span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface font-semibold">Dr. Lucas Prado</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Ortopedia • C-02</span>
+</div>
+</div>
+<span class="px-2 py-0.5 rounded bg-surface-container text-secondary font-label-sm text-label-sm font-semibold">Intervalo</span>
+</div>
+</div>
+<!-- Quick Waiting List / Encaixe Fast Action -->
+<div class="bg-gradient-to-br from-surface-container to-surface-container-high p-space-md rounded-xl shadow-sm flex flex-col gap-2">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-[20px]">queue</span>
+<span class="font-label-lg text-label-lg text-primary font-bold">Fila de Encaixe Ativa</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+          Há <strong>4 pacientes</strong> aguardando desistências no período da tarde.
+        </p>
+<button class="mt-1 w-full py-2 bg-surface-container-lowest hover:bg-surface-bright text-primary font-label-md text-label-md rounded-lg font-semibold shadow-sm transition-colors text-center" type="button">
+          Notificar Lista de Espera
+        </button>
+</div>
+</div>
+</div>
+<!-- Interactive Modal: Agendar Nova Consulta Médica -->
+<div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-on-background/40 backdrop-blur-sm transition-opacity" id="modal-novo-agendamento">
+<div class="bg-surface-container-lowest rounded-2xl shadow-2xl max-w-2xl w-full max-h-[942px] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+<!-- Modal Header -->
+<div class="px-space-lg py-space-md bg-surface-container-low flex items-center justify-between border-b border-surface-container">
+<div class="flex items-center gap-space-sm">
+<div class="w-10 h-10 rounded-xl bg-primary-container text-on-primary flex items-center justify-center shadow-sm">
+<span class="material-symbols-outlined text-[24px]">event_available</span>
+</div>
+<div class="flex flex-col">
+<h2 class="font-headline-sm text-headline-sm text-on-surface font-bold tracking-tight">Agendar Nova Consulta Médica</h2>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Preencha os dados clínicos para confirmação automática na agenda</span>
+</div>
+</div>
+<button aria-label="Fechar Modal" class="w-8 h-8 rounded-full flex items-center justify-center text-outline hover:text-on-surface hover:bg-surface-container transition-colors" onclick="document.getElementById('modal-novo-agendamento').classList.add('hidden')" type="button">
+<span class="material-symbols-outlined text-[20px]">close</span>
+</button>
+</div>
+<!-- Modal Body (2 Columns Scrollable) -->
+<form class="p-space-lg overflow-y-auto flex flex-col gap-space-md" onsubmit="event.preventDefault(); document.getElementById('modal-novo-agendamento').classList.add('hidden');">
+<!-- Patient Selector Field -->
+<div class="flex flex-col gap-1.5">
+<div class="flex items-center justify-between">
+<label class="font-label-md text-label-md text-on-surface font-semibold">Paciente *</label>
+<button class="text-primary hover:underline font-label-sm text-label-sm font-semibold flex items-center gap-1" type="button">
+<span class="material-symbols-outlined text-[14px]">person_add</span> Cadastrar Novo Paciente
+            </button>
+</div>
+<div class="relative">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-[18px]">person_search</span>
+<input class="w-full pl-9 pr-3 py-2.5 bg-surface-container-low rounded-lg text-on-surface font-body-sm text-body-sm outline-none focus:ring-2 focus:ring-primary-container/20 transition-all font-medium" placeholder="Digite o nome, CPF ou selecione..." type="text" value="Roberto Albuquerque Silveira (CPF: 104.992.831-00)"/>
+</div>
+</div>
+<!-- Specialty & Professional (2 cols) -->
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-space-md">
+<div class="flex flex-col gap-1.5">
+<label class="font-label-md text-label-md text-on-surface font-semibold">Especialidade Médica *</label>
+<div class="relative">
+<select class="w-full appearance-none bg-surface-container-low text-on-surface font-body-sm text-body-sm py-2.5 pl-3 pr-8 rounded-lg outline-none cursor-pointer focus:ring-2 focus:ring-primary-container/20">
+<option selected="">Cardiologia Clínica</option>
+<option>Dermatologia</option>
+<option>Ortopedia e Traumatologia</option>
+<option>Pediatria Geral</option>
+</select>
+<span class="material-symbols-outlined absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-outline text-[18px]">expand_more</span>
+</div>
+</div>
+<div class="flex flex-col gap-1.5">
+<label class="font-label-md text-label-md text-on-surface font-semibold">Médico(a) Responsável *</label>
+<div class="relative">
+<select class="w-full appearance-none bg-surface-container-low text-on-surface font-body-sm text-body-sm py-2.5 pl-3 pr-8 rounded-lg outline-none cursor-pointer focus:ring-2 focus:ring-primary-container/20">
+<option selected="">Dra. Carolina Castro (CRM 52.8941-0)</option>
+<option>Dr. Marcelo Reis (CRM 52.4112-9)</option>
+<option>Dra. Juliana Mendes (CRM 52.7844-3)</option>
+</select>
+<span class="material-symbols-outlined absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-outline text-[18px]">expand_more</span>
+</div>
+</div>
+</div>
+<!-- Appointment Type (Radio cards) -->
+<div class="flex flex-col gap-1.5">
+<label class="font-label-md text-label-md text-on-surface font-semibold">Modalidade do Atendimento</label>
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+<label class="flex items-center gap-2.5 p-3 rounded-xl bg-surface-container cursor-pointer text-primary transition-all">
+<input checked="" class="accent-primary w-4 h-4" name="modalidade" type="radio"/>
+<div class="flex flex-col">
+<span class="font-label-md text-label-md font-bold">Presencial</span>
+<span class="font-body-sm text-xs text-on-surface-variant">Consultório 01</span>
+</div>
+</label>
+<label class="flex items-center gap-2.5 p-3 rounded-xl bg-surface-container-low hover:bg-surface-container cursor-pointer text-on-surface transition-all">
+<input class="accent-primary w-4 h-4" name="modalidade" type="radio"/>
+<div class="flex flex-col">
+<span class="font-label-md text-label-md font-semibold">Telemedicina</span>
+<span class="font-body-sm text-xs text-on-surface-variant">Videochamada HD</span>
+</div>
+</label>
+<label class="flex items-center gap-2.5 p-3 rounded-xl bg-surface-container-low hover:bg-surface-container cursor-pointer text-on-surface transition-all">
+<input class="accent-primary w-4 h-4" name="modalidade" type="radio"/>
+<div class="flex flex-col">
+<span class="font-label-md text-label-md font-semibold">Retorno Clínico</span>
+<span class="font-body-sm text-xs text-on-surface-variant">Sem custo adicional</span>
+</div>
+</label>
+</div>
+</div>
+<!-- Date & Slot Picker -->
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-space-md">
+<div class="flex flex-col gap-1.5">
+<label class="font-label-md text-label-md text-on-surface font-semibold">Data da Consulta *</label>
+<div class="relative">
+<input class="w-full py-2.5 px-3 bg-surface-container-low rounded-lg text-on-surface font-body-sm text-body-sm outline-none focus:ring-2 focus:ring-primary-container/20 cursor-pointer" type="date" value="2024-10-24"/>
+</div>
+</div>
+<div class="flex flex-col gap-1.5">
+<label class="font-label-md text-label-md text-on-surface font-semibold">Horários Disponíveis Hoje</label>
+<div class="flex flex-wrap gap-1.5">
+<button class="px-2.5 py-1.5 rounded-lg bg-surface-container text-primary font-label-sm text-label-sm font-bold shadow-sm" type="button">11:15</button>
+<button class="px-2.5 py-1.5 rounded-lg bg-surface-container-low text-on-surface font-label-sm text-label-sm hover:bg-surface-container transition-colors" type="button">14:00</button>
+<button class="px-2.5 py-1.5 rounded-lg bg-surface-container-low text-on-surface font-label-sm text-label-sm hover:bg-surface-container transition-colors" type="button">14:45</button>
+<button class="px-2.5 py-1.5 rounded-lg bg-surface-container-low text-on-surface font-label-sm text-label-sm hover:bg-surface-container transition-colors" type="button">16:30</button>
+</div>
+</div>
+</div>
+<!-- Health Plan & Notes -->
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-space-md">
+<div class="flex flex-col gap-1.5">
+<label class="font-label-md text-label-md text-on-surface font-semibold">Convênio / Pagamento</label>
+<div class="relative">
+<select class="w-full appearance-none bg-surface-container-low text-on-surface font-body-sm text-body-sm py-2.5 pl-3 pr-8 rounded-lg outline-none cursor-pointer focus:ring-2 focus:ring-primary-container/20">
+<option>Unimed Seguros</option>
+<option>Bradesco Saúde</option>
+<option>SulAmérica Saúde</option>
+<option>Particular (R$ 380,00)</option>
+</select>
+<span class="material-symbols-outlined absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-outline text-[18px]">expand_more</span>
+</div>
+</div>
+<div class="flex flex-col gap-1.5">
+<label class="font-label-md text-label-md text-on-surface font-semibold">Queixa Principal / Motivo Breve</label>
+<input class="w-full px-3 py-2.5 bg-surface-container-low rounded-lg text-on-surface font-body-sm text-body-sm outline-none focus:ring-2 focus:ring-primary-container/20" placeholder="Ex: Palpitações e dor torácica aos esforços" type="text"/>
+</div>
+</div>
+<!-- Automation Checkbox -->
+<div class="p-3 bg-surface-container-low/70 rounded-xl flex items-center justify-between">
+<div class="flex items-center gap-2.5">
+<input checked="" class="w-4 h-4 rounded text-primary-container accent-primary-container cursor-pointer" id="check-whatsapp" type="checkbox"/>
+<label class="font-label-md text-label-md text-on-surface cursor-pointer select-none" for="check-whatsapp">
+              Disparar confirmação e orientações pré-consulta via WhatsApp
+            </label>
+</div>
+<span class="material-symbols-outlined text-tertiary text-[20px]">chat</span>
+</div>
+<!-- Footer Actions -->
+<div class="pt-2 flex items-center justify-end gap-space-sm border-t border-surface-container">
+<button class="px-4 py-2.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container font-label-lg text-label-lg transition-colors" onclick="document.getElementById('modal-novo-agendamento').classList.add('hidden')" type="button">
+            Cancelar
+          </button>
+<button class="px-6 py-2.5 rounded-lg bg-primary-container hover:bg-primary text-on-primary font-label-lg text-label-lg font-semibold shadow-md hover:shadow-lg transition-all flex items-center gap-2" type="submit">
+<span class="material-symbols-outlined text-[18px]">check</span>
+<span>Confirmar Agendamento</span>
+</button>
+</div>
+</form>
+</div>
+</div>
+<script>
+    // Client-side instant filter interactive micro-behavior
+    document.addEventListener('DOMContentLoaded', () => {
+      const searchInput = document.getElementById('filtro-busca');
+      if (searchInput) {
+        searchInput.addEventListener('input', (e) => {
+          const val = e.target.value.toLowerCase();
+          const rows = document.querySelectorAll('tbody tr');
+          rows.forEach(row => {
+            const text = row.innerText.toLowerCase();
+            row.style.display = text.includes(val) ? '' : 'none';
+          });
+        });
+      }
+
+      // Quick filter pill toggle appearance
+      const pillButtons = document.querySelectorAll('#status-pills button');
+      pillButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+          pillButtons.forEach(b => {
+            b.className = 'px-3 py-1 rounded-full bg-surface-container-low text-on-surface-variant hover:text-on-surface font-label-sm text-label-sm transition-colors';
+          });
+          btn.className = 'px-3 py-1 rounded-full bg-primary-container text-on-primary font-label-sm text-label-sm shadow-sm font-semibold';
+        });
+      });
+    });
+  </script>
+</div></main></div></body></html>

@@ -1,0 +1,6 @@
+{
+  "name": "MediAgenda — Gestão Clínica",
+  "description": "Painel de agendamentos médicos, prontuário eletrônico, gestão de pacientes e corpo clínico em tempo real.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
